@@ -54,9 +54,11 @@ restart() {
 # Turns the desktop VM into a computer like Kubuntu: SDDM shows the login screen, and the person lh has the
 # account password 1357911. scripts/vm-desktop.sh leaves greetd there, disabled, and lh without a password;
 # greetd_instead_of_sddm brings that back and removes Linux Hello's packages.
+# SDDM does not start without /etc/X11/default-display-manager, and a second installation of it in the same VM
+# does not write that file.
 sddm_instead_of_greetd() {
   hash_before=$(r 'sudo getent shadow lh | cut -d: -f2')
-  r "$apt purge -y greetd >/dev/null 2>&1; sudo rm -rf /etc/greetd; $apt update -q >/dev/null 2>&1; $apt install -y -q sddm xserver-xorg >/dev/null 2>&1; echo 'lh:1357911' | sudo chpasswd; rm -rf ~/.local/state/linuxhello"
+  r "$apt purge -y greetd >/dev/null 2>&1; sudo rm -rf /etc/greetd; $apt update -q >/dev/null 2>&1; $apt install -y -q sddm xserver-xorg >/dev/null 2>&1; echo /usr/bin/sddm | sudo tee /etc/X11/default-display-manager >/dev/null; echo 'lh:1357911' | sudo chpasswd; rm -rf ~/.local/state/linuxhello"
 }
 greetd_instead_of_sddm() {
   r "$apt purge -y 'linuxhello*' libpam-linuxhello sddm >/dev/null 2>&1; sudo rm -f /etc/X11/default-display-manager /etc/sddm.conf.d/lh748.conf; $apt install -y greetd >/dev/null 2>&1; sudo systemctl disable --now greetd >/dev/null 2>&1; sudo usermod -p '$hash_before' lh; rm -rf ~/debs ~/lh-src ~/lh.bundle ~/debs.log ~/.local/state/linuxhello" || true
