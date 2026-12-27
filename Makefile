@@ -18,7 +18,7 @@ BACKLOG := $(CLONE_DIR)/scripts/backlog/backlog.sh
 .DEFAULT_GOAL := help
 .PHONY: help next backlog backlog-check triage board map labels signoff merge merge-ready merge-class decisions merge-rules lead-merge certify \
         claude-gpu claude-cpu tpm-dev-deps adr-tools adr vm-deps vm-image vm-up vm-ssh vm-sync vm-down vm-reset vm-status \
-        vm-test-agent vm-test-agent-all vm-test-pin vm-test-pam-sudo vm-test-pam-contexts vm-test-unlock-window vm-test-fingerprint vm-test-face vm-test-provider vm-test-pam vm-test-greetd vm-desktop vm-test-greeter vm-test-lock-screen-shell vm-root vm-move vm-test-rpbind vm-test-uhid vm-test-uhid-session vm-test-prompt-launch vm-test-prompt-identity vm-test-prompt-display vm-test-prompt-profile vm-test-kpxc-bridge vm-test-passkey-file vm-test-passkey-window vm-test-debs vm-test-debs-desktop vm-test-debs-sddm vm-test-debs-sddm-sign-in vm-test-debs-kubuntu vm-test-debs-finger vm-test-debs-lock vm-test-debs-passkeys vm-test-passkey-browser vm-test-sign-in-time vm-test-uvup vm-test-realsites tpm-cost sign-in-time unlock-time image-check image-mirror implement implement-next draft-brief draft-next-brief draft-adr memory-venv memory-index memory-query memory-stats memory-expire models models-unload implementer-env reset test history-clean \
+        vm-test-agent vm-test-agent-all vm-test-pin vm-test-pam-sudo vm-test-pam-contexts vm-test-unlock-window vm-test-fingerprint vm-test-face vm-test-provider vm-test-pam vm-test-greetd vm-desktop vm-test-greeter vm-test-lock-screen-shell vm-root vm-move vm-test-rpbind vm-test-uhid vm-test-uhid-session vm-test-prompt-launch vm-test-prompt-identity vm-test-prompt-display vm-test-prompt-profile vm-test-kpxc-bridge vm-test-passkey-file vm-test-passkey-window vm-test-debs vm-test-debs-desktop vm-test-debs-sddm vm-test-debs-sddm-sign-in vm-test-debs-kubuntu vm-test-debs-face vm-test-debs-finger vm-test-debs-lock vm-test-debs-passkeys vm-test-passkey-browser vm-test-sign-in-time vm-test-uvup vm-test-realsites tpm-cost sign-in-time unlock-time image-check image-mirror implement implement-next draft-brief draft-next-brief draft-adr memory-venv memory-index memory-query memory-stats memory-expire models models-unload implementer-env reset test history-clean \
         all preflight org repo seed protect security sonar verify
 
 help:
@@ -90,6 +90,7 @@ help:
 	@echo "  make vm-test-debs-sddm LH_TREE=<linux-hello tree>  from SDDM to the Linux Hello login screen and back, with a restart after each step; desktop VM"
 	@echo "  make vm-test-debs-sddm-sign-in LH_TREE=<linux-hello tree>  signing in at SDDM with the account password, the PIN and a virtual finger; desktop VM"
 	@echo "  make vm-test-debs-kubuntu LH_TREE=<linux-hello tree>  one apt install on a computer with SDDM: wizard, lock screen, sudo, removal; desktop VM"
+	@echo "  make vm-test-debs-face LH_TREE=<linux-hello tree>  the face is ready after installing the packages and a stand-in for Howdy, in either order"
 	@echo "  make vm-test-debs-finger LH_TREE=<linux-hello tree>  a virtual finger for sudo in a Plasma terminal, with and without SSH; desktop VM"
 	@echo "  make vm-test-debs-lock LH_TREE=<linux-hello tree>  the Plasma lock screen with a PIN and a virtual finger, the ways people use it; desktop VM"
 	@echo "  make vm-test-debs-passkeys LH_TREE=<linux-hello tree>  the passkey list in System Settings, with the keyboard; desktop VM, Ubuntu 26.04"
@@ -252,6 +253,7 @@ vm-test-debs-desktop: ; @LH_TREE='$(LH_TREE)' bash scripts/vm-test-debs-desktop.
 vm-test-debs-sddm: ; @LH_TREE='$(LH_TREE)' bash scripts/vm-test-debs-sddm.sh
 vm-test-debs-sddm-sign-in: ; @LH_TREE='$(LH_TREE)' bash scripts/vm-test-debs-sddm-sign-in.sh
 vm-test-debs-kubuntu: ; @LH_TREE='$(LH_TREE)' bash scripts/vm-test-debs-kubuntu.sh
+vm-test-debs-face: ; @LH_TREE='$(LH_TREE)' bash scripts/vm-test-debs-face.sh
 vm-test-debs-finger: ; @LH_TREE='$(LH_TREE)' bash scripts/vm-test-debs-finger.sh
 vm-test-debs-lock: ; @LH_TREE='$(LH_TREE)' bash scripts/vm-test-debs-lock.sh
 vm-test-debs-passkeys: ; @LH_TREE='$(LH_TREE)' bash scripts/vm-test-debs-passkeys.sh
