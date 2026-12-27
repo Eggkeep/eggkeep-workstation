@@ -167,6 +167,20 @@ check "the_right_pin_opens_it_after_that" opens
 woke_long_ago 70; keys ret; sleep 4; keys ret; sleep 2; keys 1 3 5 7 9 1 1 ret
 check "two_empty_enters_and_the_account_password_open_it_after_a_minute" opens
 next_one
+
+log "the way to the account password (linux-hello#805)"
+# After the long waits: more time here and libfprint switches the reader off before the finger checks.
+# The word "password" leads to the account password, and the screen says so (linux-hello#805).
+next_one; lock; keys shift; sleep 3; bash "$vm" screenshot "$out/4-what-it-takes.png" >/dev/null
+keys p a s s w o r d ret; sleep 2; bash "$vm" screenshot "$out/5-after-the-word.png" >/dev/null
+keys ctrl-a delete 1 3 5 7 9 1 1 ret
+check "the_word_password_and_then_the_account_password_open_it" opens
+next_one; lock; keys shift; sleep 2
+for _ in 1 2 3 4 5; do keys 9 9 9 9 9 9 ret; sleep 5; done
+bash "$vm" screenshot "$out/6-locked-pin.png" >/dev/null
+check "five_wrong_pins_lock_the_pin_and_not_the_person_in" '[[ "$(r "sudo journalctl -b --no-pager -t linuxhello-agent" | grep -c "ended LockedOut")" -ge 1 ]] && locked'
+keys 1 3 5 7 9 1 1 ret
+check "the_account_password_opens_it_at_once_while_the_pin_is_locked" opens
 [[ "$fail" -eq 0 ]] || r 'sudo journalctl -b --no-pager -o short-precise -t linuxhello-agent | grep -v GetDefault | cut -c8-170 | tail -n 90'
 
 log "put the VM back"
