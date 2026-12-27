@@ -51,6 +51,7 @@ for _ in $(seq 25); do stat -c "key %U %a" /dev/hidraw* 2>/dev/null && break; sl
 for pin in 246810 999999; do
   printf '%s\n' "$pin" | console_run "timeout 60 sudo -S -k -p PASSWORD: id -u" | sed "s/^/$pin /"
 done
+printf '%s\n' 246810 | console_run "timeout 60 sudo -S -k -p PASSWORD: -i id -u" | sed "s/^/login /"
 REMOTE
 )
 sed 's/^/INFO /' <<<"$said"
@@ -58,6 +59,9 @@ check "the_attempts_run_in_a_session_at_this_machine" 'grep -qx "at this machine
 check "the_person_in_front_has_a_virtual_key_of_their_own" 'grep -qx "key lhdeb 600" <<<"$said"'
 check "the_pin_unlocks_sudo" 'grep -qE "^246810 (.*:)?0$" <<<"$said"'
 check "a_wrong_pin_does_not" 'grep -q "^999999 " <<<"$said" && ! grep -qE "^999999 (.*:)?0$" <<<"$said"'
+# The sudo of Ubuntu 26.04 asks PAM modules for silence, and "sudo -i" has a PAM file of its own (linux-hello#774).
+check "sudo_says_that_the_pin_was_wrong" 'grep -q "^999999 .*Wrong PIN" <<<"$said"'
+check "the_pin_unlocks_sudo_with_a_login_shell" 'grep -qE "^login (.*:)?0$" <<<"$said"'
 check "the_uhid_device_belongs_to_the_helper" 'r "stat -c %G:%a /dev/uhid" | grep -qx "linuxhello-ctap:660"'
 
 log "an upgrade, then removal"

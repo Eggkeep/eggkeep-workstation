@@ -124,7 +124,7 @@ time.sleep(2)  # the reader is claimed and listens
 subprocess.run(sys.argv[1], shell=True, check=True)
 time.sleep(2)
 os.write(fd, b"\n")
-until("PIN: ", 15)
+until("PIN (or press Enter again to use your password): ", 15)
 os.write(fd, b"246810\n")
 until("successfully authenticated", 15)
 print(said.replace("\r", ""))

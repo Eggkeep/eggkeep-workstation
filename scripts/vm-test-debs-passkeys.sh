@@ -60,9 +60,11 @@ systemd-run --user --quiet --collect --unit=lh762 -E WAYLAND_DISPLAY=wayland-0 -
 sleep 9; keys meta_l-pgup; sleep 2; keys tab tab tab tab tab tab tab tab; sleep 1
 keys 9 9 9 9 9 9 ret; sleep 6; bash "$vm" screenshot "$out/2-wrong-pin.png" >/dev/null
 check "a_wrong_pin_opens_no_list" '[ "$(r "sudo journalctl -b -q --no-pager -o cat LH_EVENT=passkey_list LH_OUTCOME=success | wc -l")" = 0 ] && [ "$(events passkey_list)" = 1 ]'
-keys 2 4 6 8 1 0 ret; sleep 6; bash "$vm" screenshot "$out/3-accounts.png" >/dev/null
+# A box says that the PIN was wrong; Enter is its OK. The keyboard is then back in the PIN field.
+keys ret; sleep 1; keys 2 4 6 8 1 0 ret; sleep 6; bash "$vm" screenshot "$out/3-accounts.png" >/dev/null
 check "the_pin_opens_the_list" '[ "$(r "sudo journalctl -b -q --no-pager -o cat LH_EVENT=passkey_list LH_OUTCOME=success | wc -l")" = 1 ]'
-# The focus is on "Hide accounts"; three back is Delete of the second row, alice@work.
+# The rows are sorted by website: bank.example, mail.example with alice@work and alice@home, webauthn.io. The
+# focus is on "Hide my passkeys"; three back is Delete of alice@work.
 keys shift-tab shift-tab shift-tab spc; sleep 1; bash "$vm" screenshot "$out/4-asked.png" >/dev/null
 check "nothing_is_deleted_before_the_second_question" '[ "$(listed)" = 4 ]'
 keys spc; sleep 1; check "cancel_deletes_nothing" '[ "$(listed)" = 4 ]' # the focus is on Cancel
