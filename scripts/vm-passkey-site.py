@@ -4,7 +4,8 @@
 It checks what a real website checks (the challenge, the origin, the website's id, that the person was
 present and verified, and the signature) and prints one JSON line per answer. The page only ever
 shows one of the words made, signed, refused and wrong; the reason is in the line.
-The page starts by itself: /?step=make, /?step=signin (names the passkey) or /?step=any (names none).
+The page starts by itself: /?step=make, /?step=second (makes one for another account), /?step=signin
+(names the passkey made last) or /?step=any (names none). The line also says whose passkey signed.
 """
 import base64
 import hashlib
@@ -21,14 +22,15 @@ RP = "localhost"
 PAGE = """<!doctype html><meta charset=utf-8><title>passkey check</title>
 <body style="font:24px sans-serif"><p id=out>waiting</p><script>
 const step = new URLSearchParams(location.search).get('step');
+const [id, name, displayName] = step === 'second' ? ['bGgy', 'lh2', 'LH 2'] : ['bGg=', 'lh', 'LH'];
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
 const raw = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const post = body => fetch('/answer', {method: 'POST', body: JSON.stringify({step, agent: navigator.userAgent, ...body})}).then(r => r.text());
 addEventListener('load', async () => { try {
   const start = await (await fetch('/start')).json();
-  if (step === 'make') {
+  if (step === 'make' || step === 'second') {
     const made = await navigator.credentials.create({publicKey: {challenge: raw(start.challenge),
-      rp: {id: 'localhost', name: 'Passkey check'}, user: {id: raw('bGg='), name: 'lh', displayName: 'LH'},
+      rp: {id: 'localhost', name: 'Passkey check'}, user: {id: raw(id), name, displayName},
       pubKeyCredParams: [{type: 'public-key', alg: -7}, {type: 'public-key', alg: -257}], timeout: 60000,
       hints: ['security-key'], authenticatorSelection: {authenticatorAttachment: 'cross-platform',
       residentKey: 'required', requireResidentKey: true, userVerification: 'required'}}});
@@ -44,13 +46,14 @@ addEventListener('load', async () => { try {
 </script>"""
 
 kept = {}  # the challenge handed out last, and the passkey made last
+keys = {}  # the public key and the account of each passkey made
 
 
 def verify(answer):
     """The answer of the browser, checked; returns what was proved and raises if anything is wrong."""
     client_raw = base64.b64decode(answer["client"])
     client = json.loads(client_raw)
-    making = answer["step"] == "make"
+    making = answer["step"] in ("make", "second")
     sent = base64.urlsafe_b64decode(client["challenge"] + "==")
     if sent != kept.pop("challenge", None):
         raise ValueError("another challenge")
@@ -63,13 +66,17 @@ def verify(answer):
     if not data.is_user_present() or not data.is_user_verified():
         raise ValueError("the person was not verified")
     if making:
-        kept["id"], kept["key"] = data.credential_data.credential_id, dict(data.credential_data.public_key)
+        kept["id"] = data.credential_data.credential_id
+        keys[kept["id"]] = dict(data.credential_data.public_key), "lh2" if answer["step"] == "second" else "lh"
         return "made"
-    if base64.b64decode(answer["id"]) != kept["id"]:
+    used = base64.b64decode(answer["id"])
+    if used not in keys or (answer["step"] == "signin" and used != kept["id"]):
         raise ValueError("another passkey")
-    CoseKey.parse(kept["key"]).verify(raw + hashlib.sha256(client_raw).digest(), base64.b64decode(answer["signature"]))
-    if answer["step"] == "any" and base64.b64decode(answer["user"] or "") != b"lh":
-        raise ValueError("no account named")
+    key, account = keys[used]
+    CoseKey.parse(key).verify(raw + hashlib.sha256(client_raw).digest(), base64.b64decode(answer["signature"]))
+    if answer["step"] == "any" and base64.b64decode(answer["user"] or "") != account.encode():
+        raise ValueError("no account named, or another one")
+    answer["account"] = account
     return "signed"
 
 
@@ -100,7 +107,7 @@ class Site(http.server.BaseHTTPRequestHandler):
             word = "refused" if why else verify(answer)
         except Exception as error:  # any failure is an answer the check must see
             word, why = "wrong", f"{type(error).__name__}: {error}"
-        print(json.dumps({"step": answer["step"], "result": word, "why": why, "agent": answer["agent"]}), flush=True)
+        print(json.dumps({"step": answer["step"], "result": word, "why": why, "account": answer.get("account", ""), "agent": answer["agent"]}), flush=True)
         self.reply({"made": "made", "signed": "signed", "refused": "refused"}.get(word, "wrong"), "text/plain")
 
 

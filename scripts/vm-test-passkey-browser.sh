@@ -54,8 +54,8 @@ r "$session systemctl --user reset-failed 2>/dev/null; systemctl --user stop lh-
 # opens a box of its own up to two seconds after it (linux-hello#735), takes a screenshot, types the keys, and
 # leaves the website's verdict in $answer and whether the window ran in $window. Each step is a new start of
 # the browser with a new profile, so nothing but the passkey is carried over.
-browser='' answer='' window='' keep_open='' again=''
-visit() { # make|signin|any, screenshot name, keys...
+browser='' answer='' account='' window='' keep_open='' again='' picking=''
+visit() { # make|second|signin|any, screenshot name, keys...
   local step=$1 shot=$2 url run; shift 2
   url="http://localhost:8649/?step=$step"
   case "$browser" in
@@ -68,16 +68,19 @@ visit() { # make|signin|any, screenshot name, keys...
   bash "$vm" screenshot "$out/$browser-$shot.png" >/dev/null
   if [[ -n "$keep_open" ]]; then return 0; fi
   if [[ "$window" = active ]]; then keys "$@"; fi
-  # Chromium asks once more whether to use the account that the key named.
-  if [[ "$step" != make ]] && [[ "$browser" != firefox ]]; then sleep 2; bash "$vm" screenshot "$out/$browser-$shot-asks.png" >/dev/null; [ "$step" != any ] || keys ret; fi
+  # Chromium asks once more whether to use the account that the key named, unless the person picked it
+  # in our window (linux-hello#796): then nothing is pressed here, and the sign-in has to end by itself.
+  if [[ "$step" != make ]] && [[ "$step" != second ]] && [[ -z "$picking" ]] && [[ "$browser" != firefox ]]; then sleep 2; bash "$vm" screenshot "$out/$browser-$shot-asks.png" >/dev/null; [ "$step" != any ] || keys ret; fi
   answer=$(r 'for _ in $(seq 50); do [ -s /tmp/lh649-answers ] && break; sleep 0.2; done; cat /tmp/lh649-answers 2>/dev/null' | python3 -c 'import json,sys
 for line in sys.stdin:
     said = json.loads(line)
     print(said["result"] + (": " + said["why"] if said["why"] else ""))' || true)
+  account=$(r 'tail -n 1 /tmp/lh649-answers 2>/dev/null' | python3 -c 'import json,sys
+for line in sys.stdin: print(json.loads(line)["account"])' || true)
   again=$(r "if systemctl is-active --quiet $U; then echo yes; else echo no; fi" || true)
   bash "$vm" screenshot "$out/$browser-$shot-after.png" >/dev/null
   r "$session systemctl --user stop lh-browser 2>/dev/null; rm -rf ~/snap/firefox/common/lh-* ~/snap/chromium/common/lh-*; sudo systemctl stop $U" || true
-  echo "INFO $browser $step: window $window, the website says: ${answer:-nothing}"
+  echo "INFO $browser $step: window $window, the website says: ${answer:-nothing}${account:+ ($account)}"
 }
 
 for browser in ${LH_BROWSERS:-firefox chromium}; do
@@ -94,6 +97,15 @@ for browser in ${LH_BROWSERS:-firefox chromium}; do
   check "${browser}_gets_nothing_when_the_person_refuses" '[ "$window" = active ] && [ "$answer" != signed ]'
   # linux-hello#738: Firefox sends a refused request again.
   check "after_a_refusal_in_${browser}_the_window_stays_away" '[ "$again" = no ]'
+done
+
+# linux-hello#796: two accounts. The newest, lh2, comes first in the window; the older one is picked.
+log "two accounts at one website"
+for browser in ${LH_BROWSERS:-firefox chromium}; do
+  visit second 6-second 2 4 6 8 1 0 ret
+  check "${browser}_makes_a_passkey_for_a_second_account" '[ "$window" = active ] && [ "$answer" = made ]'
+  picking=yes; visit any 6-pick down ret shift shift shift shift shift shift shift shift 2 4 6 8 1 0 ret; picking=''
+  check "${browser}_signs_in_with_the_picked_account_and_asks_nothing_more" '[ "$window" = active ] && [ "$answer" = signed ] && [ "$account" = lh ]'
 done
 
 # linux-hello#736: a browser that quits sends no cancel. Its request must end, or the key stays busy.
