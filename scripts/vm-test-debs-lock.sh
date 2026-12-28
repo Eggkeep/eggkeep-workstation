@@ -179,6 +179,10 @@ next_one; lock; keys shift; sleep 2
 for _ in 1 2 3 4 5; do keys 9 9 9 9 9 9 ret; sleep 5; done
 bash "$vm" screenshot "$out/6-locked-pin.png" >/dev/null
 check "five_wrong_pins_lock_the_pin_and_not_the_person_in" '[[ "$(r "sudo journalctl -b --no-pager -t linuxhello-agent" | grep -c "ended LockedOut")" -ge 1 ]] && locked'
+# The lock stops the PIN and nothing else (linux-hello#825).
+touch_reader; sleep 1; keys ret
+check "a_finger_opens_it_while_the_pin_is_locked" opens
+lock; keys shift; sleep 3; bash "$vm" screenshot "$out/7-locked-pin-next-time.png" >/dev/null
 keys 1 3 5 7 9 1 1 ret
 check "the_account_password_opens_it_at_once_while_the_pin_is_locked" opens
 [[ "$fail" -eq 0 ]] || r 'sudo journalctl -b --no-pager -o short-precise -t linuxhello-agent | grep -v GetDefault | cut -c8-170 | tail -n 90'
