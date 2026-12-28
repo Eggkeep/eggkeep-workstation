@@ -187,6 +187,12 @@ keys 1 3 5 7 9 1 1 ret
 check "the_account_password_opens_it_at_once_while_the_pin_is_locked" opens
 [[ "$fail" -eq 0 ]] || r 'sudo journalctl -b --no-pager -o short-precise -t linuxhello-agent | grep -v GetDefault | cut -c8-170 | tail -n 90'
 
+log "removed and installed again"
+# dpkg calls an installation after a removal without a purge almost the same as an upgrade.
+said=$(r "$apt remove -y linuxhello >/dev/null 2>&1; linuxhello-pam status 2>&1; $apt install -y ~/debs/*.deb >/dev/null 2>&1; linuxhello-pam status" 2>&1 || true)
+sed 's/^/INFO /' <<<"$said"
+check "installing_after_a_removal_turns_it_on_again" 'grep -q "^sudo  *enabled$" <<<"$said" && grep -q "^unlock  *enabled$" <<<"$said" && grep -q "^sddm  *enabled$" <<<"$said"'
+
 log "put the VM back"
 r 'sudo fprintd-delete lh >/dev/null 2>&1; sudo rm -f /etc/systemd/system/fprintd.service.d/zz-lh750.conf /usr/local/share/lh750-scan.py; sudo systemctl daemon-reload; sudo systemctl stop fprintd' || true
 greetd_instead_of_sddm
