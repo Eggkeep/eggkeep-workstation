@@ -87,10 +87,11 @@ made = key.make_credential(os.urandom(32), {"id": "example.org", "name": "exampl
                            [{"type": "public-key", "alg": -7}], options={"uv": True})
 print("made, verified" if made.auth_data.is_user_verified() else "made")
 PY
-# The window has the colours of the desktop, also after a change (linux-hello#826). Two schemes, so that one of them is new.
+# The window has the colours of the desktop, also after a change (linux-hello#826). Two schemes, so that one of them is new;
+# Breeze Dark has another shade in Plasma 5.
 desktop='export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland;'
 r "$desktop plasma-apply-colorscheme BreezeLight; sleep 2; plasma-apply-colorscheme BreezeDark" >/dev/null 2>&1 || true
-check "a_change_of_the_colours_reaches_the_file_for_the_window" 'wait_for 20 "grep -qx window=#202326 /run/user/1000/linuxhello-colours"'
+check "a_change_of_the_colours_reaches_the_file_for_the_window" 'wait_for 20 "grep -qx -e window=#202326 -e window=#2a2e32 /run/user/1000/linuxhello-colours"'
 r 'sed "s/^/INFO colours /" /run/user/1000/linuxhello-colours' || true
 r 'rm -f ~/passkey.out; nohup python3 ~/passkey.py > ~/passkey.out 2>&1 &'
 check "the_window_opens" 'wait_for 20 "systemctl is-active --quiet linuxhello-prompt@1000"'
