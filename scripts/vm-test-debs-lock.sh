@@ -72,6 +72,26 @@ pin() { keys 2 4 6 8 1 0 ret; }
 # Opens the screen for the next check when the last one left it locked, without a word in its result.
 next_one() { locked || return 0; sleep 34; keys shift; pin; opens || { keys 1 3 5 7 9 1 1 ret; opens; } || r 'pkill -f libexec/kscreenlocker_greet' || true; }
 
+log "after a restart only the PIN"
+# linux-hello#829: SDDM signs lh in by itself here, so nobody typed a PIN since the start.
+r "$apt install -y -q pamtester >/dev/null 2>&1"
+restart 1-restarted
+r 'pkill -x linuxhello-setu' || true
+# Asked of KDE's service, because sudo over SSH, which is how this script reaches the VM, never asks Linux Hello.
+r '(sleep 2; echo 246810) | timeout 40 script -qec "pamtester kde lh authenticate" /dev/null 2>&1 | tr -d "\r"' > "$out/after-start.txt" || true
+check "the_sign_in_says_that_the_pin_comes_first_after_a_start" 'grep -q "This computer was started again. Type your PIN once." "$out/after-start.txt"'
+check "and_names_no_finger_as_a_way_in" '! grep -q "touch the fingerprint sensor" "$out/after-start.txt"'
+restart 1-restarted-again
+r 'pkill -x linuxhello-setu' || true
+lock; keys shift; sleep 3; bash "$vm" screenshot "$out/1-pin-first.png" >/dev/null; touch_reader; sleep 1; keys ret
+check "after_a_start_a_finger_does_not_open_it" '! opens'
+sleep 4; pin
+check "after_a_start_the_pin_opens_it" opens
+next_one; lock; keys shift; sleep 2; touch_reader; sleep 1; keys ret
+check "after_the_pin_a_finger_opens_it" opens
+check "the_finger_opens_the_window_for_passkeys_too" 'wait_for 30 "sudo journalctl -b --no-pager -t linuxhello-agent | grep -q \"opening an unlock window succeeded\""'
+next_one
+
 log "the lock screen"
 lock; keys shift; sleep 2; pin
 check "the_pin_opens_it" opens
@@ -124,7 +144,7 @@ time.sleep(2)  # the reader is claimed and listens
 subprocess.run(sys.argv[1], shell=True, check=True)
 time.sleep(2)
 os.write(fd, b"\n")
-until("PIN: ", 15)
+until("PIN (or press Enter again to use your password): ", 15)
 os.write(fd, b"246810\n")
 until("successfully authenticated", 15)
 print(said.replace("\r", ""))
@@ -167,7 +187,31 @@ check "the_right_pin_opens_it_after_that" opens
 woke_long_ago 70; keys ret; sleep 4; keys ret; sleep 2; keys 1 3 5 7 9 1 1 ret
 check "two_empty_enters_and_the_account_password_open_it_after_a_minute" opens
 next_one
+
+log "the way to the account password (linux-hello#805)"
+# After the long waits: more time here and libfprint switches the reader off before the finger checks.
+# The word "password" leads to the account password, and the screen says so (linux-hello#805).
+next_one; lock; keys shift; sleep 3; bash "$vm" screenshot "$out/4-what-it-takes.png" >/dev/null
+keys p a s s w o r d ret; sleep 2; bash "$vm" screenshot "$out/5-after-the-word.png" >/dev/null
+keys ctrl-a delete 1 3 5 7 9 1 1 ret
+check "the_word_password_and_then_the_account_password_open_it" opens
+next_one; lock; keys shift; sleep 2
+for _ in 1 2 3 4 5; do keys 9 9 9 9 9 9 ret; sleep 5; done
+bash "$vm" screenshot "$out/6-locked-pin.png" >/dev/null
+check "five_wrong_pins_lock_the_pin_and_not_the_person_in" '[[ "$(r "sudo journalctl -b --no-pager -t linuxhello-agent" | grep -c "ended LockedOut")" -ge 1 ]] && locked'
+# The lock stops the PIN and nothing else (linux-hello#825).
+touch_reader; sleep 1; keys ret
+check "a_finger_opens_it_while_the_pin_is_locked" opens
+lock; keys shift; sleep 3; bash "$vm" screenshot "$out/7-locked-pin-next-time.png" >/dev/null
+keys 1 3 5 7 9 1 1 ret
+check "the_account_password_opens_it_at_once_while_the_pin_is_locked" opens
 [[ "$fail" -eq 0 ]] || r 'sudo journalctl -b --no-pager -o short-precise -t linuxhello-agent | grep -v GetDefault | cut -c8-170 | tail -n 90'
+
+log "removed and installed again"
+# dpkg calls an installation after a removal without a purge almost the same as an upgrade.
+said=$(r "$apt remove -y linuxhello >/dev/null 2>&1; linuxhello-pam status 2>&1; $apt install -y ~/debs/*.deb >/dev/null 2>&1; linuxhello-pam status" 2>&1 || true)
+sed 's/^/INFO /' <<<"$said"
+check "installing_after_a_removal_turns_it_on_again" 'grep -q "^sudo  *enabled$" <<<"$said" && grep -q "^unlock  *enabled$" <<<"$said" && grep -q "^sddm  *enabled$" <<<"$said"'
 
 log "put the VM back"
 r 'sudo fprintd-delete lh >/dev/null 2>&1; sudo rm -f /etc/systemd/system/fprintd.service.d/zz-lh750.conf /usr/local/share/lh750-scan.py; sudo systemctl daemon-reload; sudo systemctl stop fprintd' || true

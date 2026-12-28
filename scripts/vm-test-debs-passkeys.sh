@@ -53,16 +53,17 @@ listed() { r "sudo grep -c '^user_name' /var/lib/linuxhello/users/1000/credentia
 events() { r "sudo journalctl -b -q --no-pager -o cat LH_EVENT=$1 | wc -l"; }
 
 log "the page, with the keyboard"
-# The page opens like a program of Plasma's menu. Eight times Tab: the three fields of the PIN section with a
-# button in each, "I forgot my PIN" and then the PIN of this section.
+# The page opens like a program of Plasma's menu. One Tab leads to the PIN field, the first thing on it (linux-hello#786).
 r 'export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
-systemd-run --user --quiet --collect --unit=lh762 -E WAYLAND_DISPLAY=wayland-0 -E QT_QPA_PLATFORM=wayland kcmshell6 kcm_linuxhello'
-sleep 9; keys meta_l-pgup; sleep 2; keys tab tab tab tab tab tab tab tab; sleep 1
+systemd-run --user --quiet --collect --unit=lh762 -E WAYLAND_DISPLAY=wayland-0 -E QT_QPA_PLATFORM=wayland kcmshell6 kcm_linuxhello_passkeys'
+sleep 9; keys meta_l-pgup; sleep 2; keys tab; sleep 1
 keys 9 9 9 9 9 9 ret; sleep 6; bash "$vm" screenshot "$out/2-wrong-pin.png" >/dev/null
 check "a_wrong_pin_opens_no_list" '[ "$(r "sudo journalctl -b -q --no-pager -o cat LH_EVENT=passkey_list LH_OUTCOME=success | wc -l")" = 0 ] && [ "$(events passkey_list)" = 1 ]'
-keys 2 4 6 8 1 0 ret; sleep 6; bash "$vm" screenshot "$out/3-accounts.png" >/dev/null
+# A box says that the PIN was wrong; Enter is its OK. The keyboard is then back in the PIN field.
+keys ret; sleep 1; keys 2 4 6 8 1 0 ret; sleep 6; bash "$vm" screenshot "$out/3-accounts.png" >/dev/null
 check "the_pin_opens_the_list" '[ "$(r "sudo journalctl -b -q --no-pager -o cat LH_EVENT=passkey_list LH_OUTCOME=success | wc -l")" = 1 ]'
-# The focus is on "Hide accounts"; three back is Delete of the second row, alice@work.
+# The rows are sorted by website: bank.example, mail.example with alice@work and alice@home, webauthn.io. The
+# focus is on "Hide my passkeys"; three back is Delete of alice@work.
 keys shift-tab shift-tab shift-tab spc; sleep 1; bash "$vm" screenshot "$out/4-asked.png" >/dev/null
 check "nothing_is_deleted_before_the_second_question" '[ "$(listed)" = 4 ]'
 keys spc; sleep 1; check "cancel_deletes_nothing" '[ "$(listed)" = 4 ]' # the focus is on Cancel

@@ -51,6 +51,11 @@ for _ in $(seq 25); do stat -c "key %U %a" /dev/hidraw* 2>/dev/null && break; sl
 for pin in 246810 999999; do
   printf '%s\n' "$pin" | console_run "timeout 60 sudo -S -k -p PASSWORD: id -u" | sed "s/^/$pin /"
 done
+printf '%s\n' 246810 | console_run "timeout 60 sudo -S -k -p PASSWORD: -i id -u" | sed "s/^/login /"
+printf '%s\n' password account-pass | console_run "timeout 60 sudo -S -k -p PASSWORD: id -u" | sed "s/^/word /"
+# Five wrong ones since the last right one: the fifth locks the PIN, and the password question follows at once.
+printf '%s\n' 999999 999999 999999 | console_run "timeout 60 sudo -S -k -p PASSWORD: id -u" >/dev/null
+printf '%s\n' 999999 999999 account-pass | console_run "timeout 60 sudo -S -k -p PASSWORD: id -u" | sed "s/^/locked /"
 REMOTE
 )
 sed 's/^/INFO /' <<<"$said"
@@ -58,6 +63,12 @@ check "the_attempts_run_in_a_session_at_this_machine" 'grep -qx "at this machine
 check "the_person_in_front_has_a_virtual_key_of_their_own" 'grep -qx "key lhdeb 600" <<<"$said"'
 check "the_pin_unlocks_sudo" 'grep -qE "^246810 (.*:)?0$" <<<"$said"'
 check "a_wrong_pin_does_not" 'grep -q "^999999 " <<<"$said" && ! grep -qE "^999999 (.*:)?0$" <<<"$said"'
+# The sudo of Ubuntu 26.04 asks PAM modules for silence, and "sudo -i" has a PAM file of its own (linux-hello#774).
+check "sudo_says_that_the_pin_was_wrong" 'grep -q "^999999 .*Wrong PIN" <<<"$said"'
+check "the_pin_unlocks_sudo_with_a_login_shell" 'grep -qE "^login (.*:)?0$" <<<"$said"'
+# linux-hello#805
+check "the_word_password_leads_to_the_account_password_at_sudo" 'grep -qE "^word (.*:)?0$" <<<"$said"'
+check "a_locked_pin_leads_to_the_account_password_at_sudo" 'grep -q "^locked .*Your PIN is locked for" <<<"$said" && grep -qE "^locked (.*:)?0$" <<<"$said"'
 check "the_uhid_device_belongs_to_the_helper" 'r "stat -c %G:%a /dev/uhid" | grep -qx "linuxhello-ctap:660"'
 
 log "an upgrade, then removal"
@@ -66,7 +77,7 @@ check "apt_removes_them" 'r "sudo DEBIAN_FRONTEND=noninteractive apt-get remove 
 check "sudo_is_as_it_was_before" '[ "$(pam)" = "$before" ]'
 check "no_program_and_no_profile_is_left" 'r "[ ! -e /usr/libexec/linuxhello ] && [ -z \"\$(systemctl list-units --plain --no-legend \"linuxhello-*\")\" ] && ! sudo grep -q ^linuxhello- /sys/kernel/security/apparmor/profiles"'
 check "the_pin_is_kept_until_a_purge" 'r "sudo test -d /var/lib/linuxhello/users"'
-r 'sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y linuxhello linuxhello-passkeys linuxhello-qml linuxhello-greeter linuxhello-setup libpam-linuxhello >/dev/null 2>&1' || true
+r "sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y 'linuxhello*' libpam-linuxhello >/dev/null 2>&1" || true
 left=$(r 'sudo find / -xdev \( -iname "*linuxhello*" -o -iname "*LinuxHello*" \) -not -path "/home/*" -not -path "/proc/*" -not -path "/var/lib/apt/*" -not -path "/var/log/*" -not -path "/var/cache/*" 2>/dev/null' || true)
 [[ -z "$left" ]] || sed 's/^/INFO left behind: /' <<<"$left"
 check "a_purge_leaves_no_file_behind" '[ -z "$left" ]'
