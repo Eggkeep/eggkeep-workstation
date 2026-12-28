@@ -113,6 +113,18 @@ check "the_password_signs_in_after_that" signed_in
 fresh; keys ret
 check "an_empty_enter_alone_is_refused" refused
 
+log "after a restart only the PIN (linux-hello#829)"
+restart 3-restarted; fresh
+keys ret; sleep 1; touch_reader
+check "after_a_start_a_finger_does_not_sign_in" refused
+sleep 2; pin
+check "after_a_start_the_pin_signs_in" signed_in
+check "and_the_desktop_starts_after_it" desktop
+fresh; keys ret; sleep 1; touch_reader
+check "after_the_pin_a_finger_signs_in" signed_in
+restart 4-restarted; fresh; password
+check "after_a_start_the_account_password_signs_in" signed_in
+
 log "when Linux Hello cannot help"
 fresh; for _ in 1 2 3 4 5; do wrong; sleep 6; done
 r 'linuxhello-ctl status 2>&1 | head -n 3' | sed 's/^/INFO /' || true

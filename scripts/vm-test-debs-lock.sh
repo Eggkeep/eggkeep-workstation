@@ -72,6 +72,26 @@ pin() { keys 2 4 6 8 1 0 ret; }
 # Opens the screen for the next check when the last one left it locked, without a word in its result.
 next_one() { locked || return 0; sleep 34; keys shift; pin; opens || { keys 1 3 5 7 9 1 1 ret; opens; } || r 'pkill -f libexec/kscreenlocker_greet' || true; }
 
+log "after a restart only the PIN"
+# linux-hello#829: SDDM signs lh in by itself here, so nobody typed a PIN since the start.
+r "$apt install -y -q pamtester >/dev/null 2>&1"
+restart 1-restarted
+r 'pkill -x linuxhello-setu' || true
+# Asked of KDE's service, because sudo over SSH, which is how this script reaches the VM, never asks Linux Hello.
+r '(sleep 2; echo 246810) | timeout 40 script -qec "pamtester kde lh authenticate" /dev/null 2>&1 | tr -d "\r"' > "$out/after-start.txt" || true
+check "the_sign_in_says_that_the_pin_comes_first_after_a_start" 'grep -q "This computer was started again. Type your PIN once." "$out/after-start.txt"'
+check "and_names_no_finger_as_a_way_in" '! grep -q "touch the fingerprint sensor" "$out/after-start.txt"'
+restart 1-restarted-again
+r 'pkill -x linuxhello-setu' || true
+lock; keys shift; sleep 3; bash "$vm" screenshot "$out/1-pin-first.png" >/dev/null; touch_reader; sleep 1; keys ret
+check "after_a_start_a_finger_does_not_open_it" '! opens'
+sleep 4; pin
+check "after_a_start_the_pin_opens_it" opens
+next_one; lock; keys shift; sleep 2; touch_reader; sleep 1; keys ret
+check "after_the_pin_a_finger_opens_it" opens
+check "the_finger_opens_the_window_for_passkeys_too" 'wait_for 30 "sudo journalctl -b --no-pager -t linuxhello-agent | grep -q \"opening an unlock window succeeded\""'
+next_one
+
 log "the lock screen"
 lock; keys shift; sleep 2; pin
 check "the_pin_opens_it" opens
