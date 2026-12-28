@@ -86,6 +86,11 @@ made = key.make_credential(os.urandom(32), {"id": "example.org", "name": "exampl
                            [{"type": "public-key", "alg": -7}], options={"uv": True})
 print("made, verified" if made.auth_data.is_user_verified() else "made")
 PY
+# The window has the colours of the desktop, also after a change (linux-hello#826). Two schemes, so that one of them is new.
+desktop='export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus;'
+r "$desktop plasma-apply-colorscheme BreezeLight; sleep 2; plasma-apply-colorscheme BreezeDark" >/dev/null 2>&1 || true
+check "a_change_of_the_colours_reaches_the_file_for_the_window" 'wait_for 20 "grep -qx window=#202326 /run/user/1000/linuxhello-colours"'
+r 'sed "s/^/INFO colours /" /run/user/1000/linuxhello-colours' || true
 r 'rm -f ~/passkey.out; nohup python3 ~/passkey.py > ~/passkey.out 2>&1 &'
 check "the_window_opens" 'wait_for 20 "systemctl is-active --quiet linuxhello-prompt@1000"'
 sleep 3; bash "$vm" screenshot "$out/8-passkey.png" >/dev/null
@@ -94,15 +99,24 @@ said=$(r 'cat ~/passkey.out' || true)
 check "the_pin_makes_a_passkey" 'grep -qx "made, verified" <<<"$said"'
 
 if [[ "$release" != 24.04 ]]; then
-  log "the page in System Settings"
+  log "the pages in System Settings"
   session='export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus;'
   listed=$(r "QT_QPA_PLATFORM=offscreen kcmshell6 --list 2>/dev/null" || true)
-  check "system_settings_lists_the_page" 'grep -q "^kcm_linuxhello " <<<"$listed"'
+  pages='kcm_linuxhello kcm_linuxhello_pin kcm_linuxhello_fingerprint kcm_linuxhello_face kcm_linuxhello_passkeys kcm_linuxhello_methods'
+  check "system_settings_lists_all_six_pages" '[ "$(grep -cE "^kcm_linuxhello(_pin|_fingerprint|_face|_passkeys|_methods)? " <<<"$listed")" = 6 ]'
   r "$session systemd-run --user --quiet --collect --unit=lh743-settings -E WAYLAND_DISPLAY=wayland-0 -E QT_QPA_PLATFORM=wayland systemsettings kcm_linuxhello"; sleep 8
   bash "$vm" screenshot "$out/9-settings.png" >/dev/null
   said=$(r "$session systemctl --user is-active lh743-settings; journalctl --user -u lh743-settings -o cat --no-pager" || true)
   check "the_page_opens_without_an_error" 'grep -qx active <<<"$said" && ! grep -qE "Error loading QML|Could not find|is not installed|is not a type" <<<"$said"'
   r "$session systemctl --user stop lh743-settings" || true
+  # Each page opened by its name, as the search and a shortcut do (linux-hello#786).
+  for page in ${pages#* }; do
+    r "$session systemd-run --user --quiet --collect --unit=$page -E WAYLAND_DISPLAY=wayland-0 -E QT_QPA_PLATFORM=wayland systemsettings $page"; sleep 6
+    bash "$vm" screenshot "$out/9-$page.png" >/dev/null
+    said=$(r "$session systemctl --user is-active $page; journalctl --user -u $page -o cat --no-pager" || true)
+    check "${page}_opens_without_an_error" 'grep -qx active <<<"$said" && ! grep -qE "Error loading QML|Could not find|is not installed|is not a type" <<<"$said"'
+    r "$session systemctl --user stop $page" || true
+  done
 fi
 denied=$(r "sudo journalctl --since '$since' -o cat --no-pager | grep 'apparmor=\"DENIED\"' | grep linuxhello" || true)
 [[ -z "$denied" ]] || sed 's/^/INFO /' <<<"$denied" | head -5
