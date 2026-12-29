@@ -59,7 +59,10 @@ check "the_setup_wizard_opens_at_the_first_login" 'wait_for 60 "pgrep -u lh -x l
 sleep 12; bash "$vm" screenshot "$out/2-wizard.png" >/dev/null
 keys ret; sleep 1; keys 2 4 6 8 1 0 ret 2 4 6 8 1 0 ret; sleep 5; bash "$vm" screenshot "$out/3-wizard-pin.png" >/dev/null
 check "the_wizard_sets_the_pin" 'r "sudo test -d /var/lib/linuxhello/users/1000"'
-# The person tries the PIN out, goes on, and closes the last page.
+# The person tries the PIN out in Linux Hello's own window (linux-hello#879), goes on, and closes the last page.
+keys ret
+check "the_wizard_asks_for_the_pin_in_the_window" 'wait_for 20 "systemctl is-active --quiet linuxhello-prompt@1000"'
+sleep 3; bash "$vm" screenshot "$out/3-wizard-window.png" >/dev/null
 keys 2 4 6 8 1 0 ret; sleep 5; keys ret; sleep 1; bash "$vm" screenshot "$out/4-wizard-done.png" >/dev/null; keys ret
 check "the_wizard_ends_and_remembers_it" 'wait_for 20 "! pgrep -u lh -x linuxhello-setu >/dev/null" && r "test -f ~/.local/state/linuxhello/setup-offered"'
 r 'sudo loginctl terminate-user lh' 2>/dev/null || true; sleep 4
