@@ -16,7 +16,17 @@ cat >"$work/bin/gh" <<EOF
 #!/usr/bin/env bash
 case "\$*" in
   "auth status") ;;
-  "pr view "*) cat "$work/pr.json" ;;
+  "pr view "*)
+    # Like the real gh, refuse a field it does not know. The list is what lead-merge.sh may ask for,
+    # each checked against gh 2.46 (Ubuntu 26.04); baseRefOid, for one, came later.
+    fields=\$(sed -n 's/.*--json \([^ ]*\).*/\1/p' <<<"\$*")
+    for f in \${fields//,/ }; do
+      case "\$f" in
+        state|isDraft|isCrossRepository|mergeStateStatus|title|body|commits|files|baseRefName|headRefOid) ;;
+        *) echo "Unknown JSON field: \"\$f\"" >&2; exit 1 ;;
+      esac
+    done
+    cat "$work/pr.json" ;;
   *"contents/.github/workflows/ci.yml?ref=before") cat "$work/before" ;;
   *"contents/.github/workflows/ci.yml?ref=after") cat "$work/after" ;;
   "pr merge "*) printf '%s\n' "\$@" >"$work/merge" ;;
@@ -28,7 +38,7 @@ chmod +x "$work/bin/gh"
 pr_fx() { # <mergeStateStatus> <isDraft> <isCrossRepository> <commit body> <file>
   jq -n --arg m "$1" --argjson d "$2" --argjson x "$3" --arg b "$4" --arg f "$5" \
     '{state: "OPEN", isDraft: $d, isCrossRepository: $x, mergeStateStatus: $m, title: "Do a thing",
-      body: "What and why.", commits: [{messageBody: $b}, {messageBody: $b}], files: [{path: $f}], baseRefOid: "before", headRefOid: "after"}' >"$work/pr.json"
+      body: "What and why.", commits: [{messageBody: $b}, {messageBody: $b}], files: [{path: $f}], baseRefName: "before", headRefOid: "after"}' >"$work/pr.json"
 }
 run() { rm -f "$work/merge"; status=0; out="$(PATH="$work/bin:$PATH" bash "$here/lead-merge.sh" "$@" 2>&1)" || status=$?; }
 lead=$'Explain.\n\nAssisted-by: Claude Code (model)\nCo-Authored-By: Claude <noreply@example.com>'
