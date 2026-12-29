@@ -35,7 +35,9 @@ check "the_agent_made_its_key_at_the_first_start" 'r "sudo test -s /var/lib/linu
 check "installing_changes_no_pam_file" '[ "$(pam)" = "$before" ]'
 
 log "using it"
-r 'sudo tpm2_dictionarylockout --clear-lockout 2>/dev/null; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10 2>/dev/null; id lhdeb >/dev/null 2>&1 || sudo useradd -m -s /bin/bash lhdeb; echo "lhdeb:account-pass" | sudo chpasswd; echo "lhdeb ALL=(ALL) ALL" | sudo tee /etc/sudoers.d/lhdeb >/dev/null'
+# The Agent takes the TPM's limit over when it starts and allows half of it: one try with the three of a new
+# software TPM. So it starts again once the limit is raised.
+r 'sudo tpm2_dictionarylockout --clear-lockout 2>/dev/null; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10 2>/dev/null; sudo systemctl restart linuxhello-agent; id lhdeb >/dev/null 2>&1 || sudo useradd -m -s /bin/bash lhdeb; echo "lhdeb:account-pass" | sudo chpasswd; echo "lhdeb ALL=(ALL) ALL" | sudo tee /etc/sudoers.d/lhdeb >/dev/null'
 said=$(r 'printf "246810\n246810\n" | sudo -u lhdeb linuxhello-ctl pin set' 2>&1 || true)
 check "a_person_sets_a_pin" 'grep -q Done <<<"$said"'
 said=$(r 'sudo linuxhello-pam enable sudo && linuxhello-pam status' 2>&1 || true)
