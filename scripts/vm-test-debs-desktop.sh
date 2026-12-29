@@ -45,7 +45,8 @@ r 'echo "lh:1357911" | sudo chpasswd; rm -rf ~/.local/state/linuxhello'
 greetd_before=$(r 'cat /etc/greetd/config.toml | sha256sum'); pam_before=$(r 'cat /etc/pam.d/* | sha256sum')
 check "apt_installs_every_package" 'r "sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y ~/debs/*.deb"'
 check "installing_leaves_the_login_screen_alone" '[ "$(r "cat /etc/greetd/config.toml | sha256sum")" = "$greetd_before" ] && grep -q ^disabled <<<"$(r linuxhello-greetd\ status)"'
-r 'sudo tpm2_dictionarylockout --clear-lockout; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10' 2>/dev/null || true
+# The Agent takes the TPM's limit over when it starts, so it starts again once the limit is raised.
+r 'sudo tpm2_dictionarylockout --clear-lockout; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10; sudo systemctl restart linuxhello-agent' 2>/dev/null || true
 log "the login screen"
 check "it_is_turned_on" 'r "sudo linuxhello-pam enable login && sudo linuxhello-greetd enable"'
 since=$(r 'date "+%F %T"')
