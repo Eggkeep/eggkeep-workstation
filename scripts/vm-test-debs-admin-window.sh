@@ -35,6 +35,7 @@ log "a computer like Kubuntu, whose person is an administrator, with a virtual f
 sddm_instead_of_greetd
 in_sudo_before=$(r 'id -nG lh | grep -cw sudo' || true)
 r 'sudo usermod -aG sudo lh'
+had_pkexec=$(r 'command -v pkexec' || true)
 check "apt_installs_everything" 'r "$apt install -y ~/debs/*.deb fprintd python3-gi pkexec"'
 check "the_installation_turns_the_window_on" 'r "grep -q context=admin-window /etc/pam.d/polkit-1 && ! grep -q linuxhello /usr/lib/pam.d/polkit-1"'
 r 'sudo tpm2_dictionarylockout --clear-lockout; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10' 2>/dev/null || true
@@ -160,6 +161,7 @@ r 'sudo linuxhello-pam enable sudo' >/dev/null
 log "put the VM back"
 r 'sudo fprintd-delete lh >/dev/null 2>&1; sudo rm -f /etc/systemd/system/fprintd.service.d/zz-lh750.conf /usr/local/share/lh750-scan.py /usr/local/share/lh799-ask.py /tmp/lh799; sudo systemctl daemon-reload; sudo systemctl stop fprintd' || true
 [[ "$in_sudo_before" != 0 ]] || r 'sudo gpasswd -d lh sudo' >/dev/null 2>&1 || true
+[[ -n "$had_pkexec" ]] || r "$apt purge -y pkexec >/dev/null 2>&1" || true
 greetd_instead_of_sddm
 check "nothing_is_left_of_the_window" 'r "[ ! -e /etc/pam.d/polkit-1 ]"'
 [[ "$fail" -eq 0 ]] && echo "ALL PASSED" || echo "$fail FAILED"
