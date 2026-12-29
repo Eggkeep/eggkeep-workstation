@@ -24,7 +24,7 @@ gh auth status >/dev/null 2>&1 || die "gh not authenticated"
 # The dco check, the release gate and the merge and certification tools, in each repository.
 governing='^(scripts/ci/dco-check\.sh|scripts/dco-check\.sh|scripts/ci/test-dco-check\.sh|scripts/test-dco-check\.sh|\.github/workflows/(ci|dco|release)\.yml|scripts/(lead-merge|certify|merge|merge-rules)\.sh|scripts/only-adds-packages\.py|ruleset-main\.json)$'
 
-info=$(gh pr view "$pr" --repo "$slug" --json state,isDraft,isCrossRepository,mergeStateStatus,title,body,commits,files,baseRefOid,headRefOid)
+info=$(gh pr view "$pr" --repo "$slug" --json state,isDraft,isCrossRepository,mergeStateStatus,title,body,commits,files,baseRefName,headRefOid)
 why=$(jq -r '
   if .state != "OPEN" then "not open (\(.state))"
   elif .isDraft then "a draft"
@@ -42,8 +42,9 @@ ci=.github/workflows/ci.yml
 if [[ "$hits" == "$ci" ]]; then
   tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
   at() { gh api -H "Accept: application/vnd.github.raw+json" "repos/$slug/contents/$ci?ref=$1"; }
-  # The merge base would do as well: a CLEAN pull request is up to date with its base.
-  if at "$(jq -r .baseRefOid <<<"$info")" >"$tmp/before" && at "$head" >"$tmp/after" \
+  # The base by its branch name: gh 2.46, which Ubuntu 26.04 ships, has no baseRefOid. The merge base
+  # would do as well: a CLEAN pull request is up to date with its base.
+  if at "$(jq -r .baseRefName <<<"$info")" >"$tmp/before" && at "$head" >"$tmp/after" \
      && added=$(python3 -I "$(dirname "$0")/only-adds-packages.py" "$tmp/before" "$tmp/after"); then
     log "$ci only gets more Ubuntu packages: $added"
     hits=
