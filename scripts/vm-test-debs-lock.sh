@@ -68,7 +68,14 @@ opens() { wait_for 10 "! $greeter"; } # within 5 seconds
 lock() { r "$screen_lock" >/dev/null; wait_for 40 "$greeter"; sleep 4; }
 # A reader that nobody listens to is no reason to stop: the check that follows fails then.
 touch_reader() { r "sudo timeout 5 python3 /usr/local/share/lh750-scan.py index ${1:-}" || true; }
+touch_wrongly() { r "sudo timeout 5 python3 /usr/local/share/lh750-scan.py other" || true; }
 pin() { keys 2 4 6 8 1 0 ret; }
+# Plasma 6 has a service of its own for the reader, where a finger needs no Enter (linux-hello#789).
+if r '[ -f /usr/lib/pam.d/kde-fingerprint ]'; then own_service=yes; else own_service=no; fi
+echo "INFO KDE has a service of its own for the reader: $own_service"
+# How long the reader listened the last time, in the Agent's words. Only the attempt for the reader names it:
+# the PIN's own attempt ends after a minute.
+reader_listened() { r 'sudo journalctl -b --no-pager -o cat -t linuxhello-agent | grep "method Fingerprint ended" | tail -n 1'; }
 # Opens the screen for the next check when the last one left it locked, without a word in its result.
 next_one() { locked || return 0; sleep 34; keys shift; pin; opens || { keys 1 3 5 7 9 1 1 ret; opens; } || r 'pkill -f libexec/kscreenlocker_greet' || true; }
 
@@ -91,6 +98,24 @@ next_one; lock; keys shift; sleep 2; touch_reader; sleep 1; keys ret
 check "after_the_pin_a_finger_opens_it" opens
 check "the_finger_opens_the_window_for_passkeys_too" 'wait_for 30 "sudo journalctl -b --no-pager -t linuxhello-agent | grep -q \"opening an unlock window succeeded\""'
 next_one
+
+if [[ $own_service == yes ]]; then
+  log "a finger without Enter (linux-hello#789)"
+  check "the_installation_uses_both_services" 'r "grep -q context=unlock:pin /etc/pam.d/kde && grep -q context=unlock:sensors /etc/pam.d/kde-fingerprint"'
+  lock; keys shift; sleep 3; bash "$vm" screenshot "$out/1-both-services.png" >/dev/null; touch_reader
+  check "a_finger_opens_it_without_enter" opens
+  next_one; lock; keys shift; sleep 2; touch_wrongly; sleep 2
+  check "a_wrong_finger_does_not_open_it" locked
+  touch_reader
+  check "a_finger_opens_it_after_a_wrong_one_without_enter" opens
+  next_one; lock; keys shift; sleep 2; keys 9 9 9 9 9 9 ret; sleep 5; touch_reader
+  check "a_finger_opens_it_after_a_wrong_pin_without_enter" opens
+  next_one; lock; keys shift; sleep 2; pin
+  check "the_pin_opens_it_while_the_reader_waits" opens
+  sleep 2
+  check "and_the_reader_is_free_after_that" 'r "sudo timeout 5 fprintd-verify lh 2>&1 | grep -q \"Verify started\""'
+  next_one
+fi
 
 log "the lock screen"
 lock; keys shift; sleep 2; pin
@@ -122,6 +147,7 @@ log "a reader that goes away while the question is open (linux-hello#767)"
 # module's lines can be read; the second uses the lock screen.
 too_hot='sudo timeout 5 python3 -c "import socket; s = socket.socket(socket.AF_UNIX); s.connect(\"/run/fprint-virtual/dev.sock\"); s.sendall(b\"ERROR 257\")"'
 next_one
+if [[ $own_service == no ]]; then # with a service of its own for the reader, "kde" never names it
 r "$apt install -y -q pamtester >/dev/null 2>&1; cat > /tmp/reader-away.py" <<'PY'
 # Prints everything the PAM service kde says, while the reader gets too hot under the first question.
 import os, pty, select, subprocess, sys, time
@@ -153,6 +179,7 @@ r "timeout 60 python3 /tmp/reader-away.py '$too_hot'" > "$out/reader-away.txt" 2
 sed 's/^/INFO /' "$out/reader-away.txt"
 check "a_reader_that_goes_away_is_said_once" '[[ "$(grep -c "The fingerprint sensor is not available now. Use your PIN." "$out/reader-away.txt")" == 1 ]]'
 check "the_pin_is_taken_after_that" 'grep -q "successfully authenticated" "$out/reader-away.txt"'
+fi
 lock; keys shift; sleep 2; r "$too_hot" || true; sleep 2; keys ret; sleep 2
 bash "$vm" screenshot "$out/3-reader-away.png" >/dev/null; pin
 check "the_pin_opens_it_when_the_reader_went_away" opens
@@ -173,10 +200,14 @@ check "nothing_listens_to_the_bus_afterwards" '! r "pgrep -f \"[b]usctl --system
 log "a screen that woke long ago (linux-hello#758)"
 # The Agent ends an attempt after 60 seconds, and the PAM module used to end after 120.
 # By then the display may be off: one key wakes it and the next one shows the field.
-woke_long_ago() { next_one; lock; keys shift; sleep "$1"; keys shift; sleep 2; keys shift; sleep 1; }
+# libfprint switches a reader off that has listened for three minutes in all, to let it cool down; a new
+# fprintd starts with a cool one.
+woke_long_ago() { next_one; r 'sudo systemctl restart fprintd'; lock; keys shift; sleep "$1"; keys shift; sleep 2; keys shift; sleep 1; }
 woke_long_ago 70; pin
 check "the_first_pin_opens_it_after_a_minute" opens
-woke_long_ago 130; pin
+woke_long_ago 130
+[[ $own_service == no ]] || check "the_reader_is_given_back_after_two_minutes" '[[ "$(reader_listened)" =~ Cancelled\ after\ 1(19|20|21)[0-9]{3}\ ms ]]'
+pin
 check "the_first_pin_opens_it_after_two_minutes" opens
 woke_long_ago 70; keys ret; sleep 1; touch_reader
 check "enter_and_then_a_finger_open_it_after_a_minute" opens
