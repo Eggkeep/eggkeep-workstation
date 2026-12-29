@@ -56,5 +56,10 @@ if grep -q 'linux-modules-extra-\\\$(uname -r)' "$here/vm.sh"; then
   ok the_guest_kernel_version_is_not_expanded_on_the_host
 else nok the_guest_kernel_version_is_not_expanded_on_the_host "vm.sh must escape the dollar sign"; fi
 
+# linux-hello#898: no new PIN on a software TPM, so a VM that comes up, or is up, gets the policy file that allows it.
+if [[ "$(grep -c 'allow_software_tpm;' "$here/vm.sh")" -eq 2 ]] && grep -q 'require_hardware_tpm = false' "$here/vm.sh"; then
+  ok a_vm_that_is_up_allows_its_software_tpm
+else nok a_vm_that_is_up_allows_its_software_tpm "vm.sh up must write the policy file"; fi
+
 echo "$pass passed, $fail failed"
 [[ $fail -eq 0 ]]

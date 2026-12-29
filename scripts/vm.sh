@@ -88,6 +88,15 @@ cmd_image() {
   log "image ready: $base_img"
 }
 
+# The VM's TPM is a program (swtpm), and Linux Hello sets no new PIN on one unless an administrator allows it
+# (linux-hello#898). So every test VM gets the policy file that does. vm-test-debs.sh takes it away for a while.
+allow_software_tpm() {
+  ssh "${ssh_opts[@]}" lh@127.0.0.1 'sudo install -d -m 755 /etc/linuxhello /etc/linuxhello/policy.d &&
+    printf "[methods]\nrequire_hardware_tpm = false\n" | sudo tee /etc/linuxhello/policy.d/10-test-vm.toml >/dev/null &&
+    sudo chmod 644 /etc/linuxhello/policy.d/10-test-vm.toml' \
+    || die "the policy file that allows the VM's software TPM could not be written"
+}
+
 cmd_up() {
   # The options are checked first, so that a typo refuses before anything starts.
   local usb=() id display=(-display none)
@@ -110,7 +119,7 @@ cmd_up() {
   need ssh "sudo apt install openssh-client"
   [[ -f "$base_img" ]] || die "no image: run scripts/vm.sh image first"
   [[ -r /dev/kvm && -w /dev/kvm ]] || die "/dev/kvm is not accessible to $USER (add yourself to the kvm group)"
-  running && { log "already running (ssh port $LH_VM_SSH_PORT)"; return 0; }
+  running && { log "already running (ssh port $LH_VM_SSH_PORT)"; allow_software_tpm; return 0; }
   mkdir -p "$LH_VM_DIR" "$tpm_dir"
   [[ -f "$key" ]] || ssh-keygen -q -t ed25519 -N '' -C linux-hello-vm -f "$key"
   if [[ -f "$disk" && -f "$base_stamp" && "$(base_state)" != "$(cat "$base_stamp")" ]]; then
@@ -165,7 +174,7 @@ ${add}  sudo apparmor_parser -r /etc/apparmor.d/usr.bin.swtpm"
     -serial file:"$LH_VM_DIR/console.log" -pidfile "$pidfile" -daemonize
   log "waiting for ssh (first boot installs packages: a few minutes)"
   for _ in $(seq 120); do
-    ssh "${ssh_opts[@]}" lh@127.0.0.1 true 2>/dev/null && { log "up: scripts/vm.sh ssh"; return 0; }
+    ssh "${ssh_opts[@]}" lh@127.0.0.1 true 2>/dev/null && { allow_software_tpm; log "up: scripts/vm.sh ssh"; return 0; }
     sleep 3
   done
   die "ssh did not come up; see $LH_VM_DIR/console.log"
