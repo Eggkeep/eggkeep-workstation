@@ -143,6 +143,17 @@ check "a_window_that_dies_refuses_the_request_at_once" '[ "$window" = active ] &
 send=keys
 ask get - 2 4 6 8 1 0 ret
 check "the_next_request_after_that_works" '[ "$window" = active ] && [ "$answer" = "signed uv" ]'
+# linux-hello#935: the client of the first request goes away and another request follows at once. The second
+# gets a window of its own, which shows its website; the screenshot 14-replaced says two.example.
+r "nohup python3 /tmp/lh649/client.py get >/dev/null 2>&1 & echo \$! > /tmp/lh935-pid"
+r "for _ in \$(seq 30); do systemctl is-active --quiet $U && break; sleep 0.2; done; sleep 1.5"
+first=$(r "systemctl show -P MainPID $U")
+r "kill \$(cat /tmp/lh935-pid)"
+pid_then_keys() { second=$(r "systemctl show -P MainPID $U"); keys "$@"; }
+send=pid_then_keys; ask alice 14-replaced 2 4 6 8 1 0 ret; send=keys
+echo "INFO the window of the first request was process $first, of the second $second"
+check "a_request_right_after_another_gets_a_new_window_and_signs" '[ "$first" != 0 ] && [ "$second" != 0 ] && [ "$first" != "$second" ] && [ "$answer" = "made alice" ]'
+r 'rm -f /tmp/lh935-pid'
 # linux-hello#735: another program opens a window just after this one, as Chromium does, and the desktop
 # gives it the keyboard. The PIN must reach the passkey window all the same.
 with_a_newcomer() {
@@ -227,9 +238,9 @@ for route in $routes; do
   check "${route}_forged_keys_arrive_so_a_known_pin_signs" '[ "$window" = active ] && [ "$answer" = "signed uv" ]'
 done
 route=fake
-# The window is in the middle of the screen. The grid leaves out the title bar, so only a click on
+# The window is in the middle of the screen. The grid leaves out the title bar and the line below the button, so only a click on
 # Refuse can end the request, and the refusal proves that the clicks arrive.
-area=$(python3 -c 'import struct,sys; w, h = struct.unpack(">II", open(sys.argv[1], "rb").read(24)[16:]); print(w//2-215, h//2-115, w//2+215, h//2+115, sep=":")' "$out/02-sign-in.png")
+area=$(python3 -c 'import struct,sys; w, h = struct.unpack(">II", open(sys.argv[1], "rb").read(24)[16:]); print(w//2-215, h//2-115, w//2+215, h//2+180, sep=":")' "$out/02-sign-in.png")
 ask get 06-clicks "clicks:$area"
 check "forged_clicks_all_over_the_window_arrive_and_only_refuse" '[ "$window" = active ] && [ "$said" = sent ] && grep -q "^refused" <<<"$answer"'
 send=keys
