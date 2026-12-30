@@ -60,7 +60,9 @@ systemd-run --user --quiet --collect --unit=lh762 -E WAYLAND_DISPLAY=wayland-0 -
 sleep 9; keys meta_l-pgup; sleep 2; keys tab spc; sleep 4; bash "$vm" screenshot "$out/1-window.png" >/dev/null
 keys 9 9 9 9 9 9 ret; sleep 5; bash "$vm" screenshot "$out/2-wrong-pin.png" >/dev/null
 check "a_wrong_pin_opens_no_list" '[ "$(r "sudo journalctl -b -q --no-pager -o cat LH_EVENT=passkey_list LH_OUTCOME=success | wc -l")" = 0 ]'
-# The window says that the PIN was wrong and asks again; the Agent logs the request once, at its end.
+# The window says that the PIN was wrong and asks again. The Agent logs the wrong PIN at once, with what it was
+# for (linux-hello#920), and the end of the request later.
+check "the_wrong_pin_is_in_the_audit_log_with_what_it_was_for" '[ "$(events wrong_pin)" = 1 ] && [ "$(events "wrong_pin LH_REASON=passkey_list LH_UID=1000")" = 1 ]'
 keys 2 4 6 8 1 0 ret; sleep 6; bash "$vm" screenshot "$out/3-accounts.png" >/dev/null
 check "the_pin_opens_the_list" '[ "$(r "sudo journalctl -b -q --no-pager -o cat LH_EVENT=passkey_list LH_OUTCOME=success | wc -l")" = 1 ]'
 # The rows are sorted by website: bank.example, mail.example with alice@work and alice@home, webauthn.io. The
@@ -71,6 +73,9 @@ keys spc; sleep 1; check "cancel_deletes_nothing" '[ "$(listed)" = 4 ]' # the fo
 keys tab tab spc; sleep 1; keys tab spc; sleep 5; bash "$vm" screenshot "$out/5-deleted.png" >/dev/null
 check "one_passkey_is_deleted_and_it_is_the_right_one" '[ "$(listed)" = 3 ] && ! r "sudo grep -q alice@work /var/lib/linuxhello/users/1000/credentials.toml"'
 check "the_deletion_is_in_the_audit_log_without_a_name" '[ "$(events passkey_deleted)" = 1 ] && ! r "sudo journalctl -b -q --no-pager -o json _SYSTEMD_UNIT=linuxhello-agent.service | grep -qE \"mail.example|alice\""'
+check "a_right_pin_adds_no_record_of_a_wrong_one" '[ "$(events wrong_pin)" = 1 ]'
+# Only the text and the fields of the records: a time in them can hold the same digits.
+check "no_typed_pin_is_in_the_agents_log" '! r "sudo journalctl -b -q --no-pager -o verbose _SYSTEMD_UNIT=linuxhello-agent.service | grep -E \"^ *(MESSAGE|LH_[A-Z_]*)=\" | grep -qE \"999999|246810\""'
 
 log "a lock hides the accounts"
 r "$screen_lock" >/dev/null; sleep 6; keys shift; sleep 2; keys 2 4 6 8 1 0 ret; sleep 6; bash "$vm" screenshot "$out/6-after-the-lock.png" >/dev/null
