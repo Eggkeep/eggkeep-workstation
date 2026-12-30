@@ -95,6 +95,22 @@ allow_software_tpm() {
     printf "[methods]\nrequire_hardware_tpm = false\n" | sudo tee /etc/linuxhello/policy.d/10-test-vm.toml >/dev/null &&
     sudo chmod 644 /etc/linuxhello/policy.d/10-test-vm.toml' \
     || die "the policy file that allows the VM's software TPM could not be written"
+  allow_first_pin
+}
+
+# A first PIN asks for the account password in a window (linux-hello, P-104), and the tests set theirs over SSH,
+# where no window can open. A computer that people use must not have this rule. vm-test-debs-desktop.sh takes it away
+# and types the password.
+first_pin_rule=/etc/polkit-1/rules.d/00-linuxhello-TEST-ONLY.rules
+allow_first_pin() {
+  ssh "${ssh_opts[@]}" lh@127.0.0.1 "[ -d /etc/polkit-1/rules.d ] || sudo mkdir -p /etc/polkit-1/rules.d
+    sudo tee $first_pin_rule >/dev/null && sudo chmod 644 $first_pin_rule" <<'RULE' \
+    || die "the rule that lets the tests set a first PIN could not be written"
+// Test machines only, written by scripts/vm.sh of linux-hello-workstation.
+polkit.addRule(function(action, subject) {
+    if (action.id == "io.github.LinuxHello.set-first-pin") return polkit.Result.YES;
+});
+RULE
 }
 
 cmd_up() {
