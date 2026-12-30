@@ -61,5 +61,12 @@ if [[ "$(grep -c 'allow_software_tpm;' "$here/vm.sh")" -eq 2 ]] && grep -q 'requ
   ok a_vm_that_is_up_allows_its_software_tpm
 else nok a_vm_that_is_up_allows_its_software_tpm "vm.sh up must write the policy file"; fi
 
+# linux-hello, P-104: a first PIN asks for the account password, and the tests set theirs over SSH. The rule that lets
+# them is for this one action only.
+rule="$(sed -n '/^polkit.addRule/,/^});/p' "$here/vm.sh")"
+if [[ "$(grep -c 'action.id' <<<"$rule")" -eq 1 ]] && grep -q '== "io.github.LinuxHello.set-first-pin"' <<<"$rule"; then
+  ok the_rule_for_a_first_pin_allows_nothing_else
+else nok the_rule_for_a_first_pin_allows_nothing_else "vm.sh must name set-first-pin and nothing more"; fi
+
 echo "$pass passed, $fail failed"
 [[ $fail -eq 0 ]]

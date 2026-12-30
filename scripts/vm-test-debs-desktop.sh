@@ -58,7 +58,14 @@ keys 1 3 5 7 9 1 1 ret
 check "without_a_pin_the_password_signs_in" 'wait_for 80 "pgrep -u lh -x plasmashell"'
 check "the_setup_wizard_opens_at_the_first_login" 'wait_for 60 "pgrep -u lh -x linuxhello-setu"'
 sleep 12; bash "$vm" screenshot "$out/2-wizard.png" >/dev/null
-keys ret; sleep 1; keys 2 4 6 8 1 0 ret 2 4 6 8 1 0 ret; sleep 5; bash "$vm" screenshot "$out/3-wizard-pin.png" >/dev/null
+# The first PIN needs the account password, in the window of polkit (linux-hello, P-104).
+r 'sudo rm -f /etc/polkit-1/rules.d/00-linuxhello-TEST-ONLY.rules'; sleep 1
+keys ret; sleep 1; keys 2 4 6 8 1 0 ret 2 4 6 8 1 0 ret; sleep 5; bash "$vm" screenshot "$out/3-wizard-password.png" >/dev/null
+if r 'grep -q set-first-pin /usr/share/polkit-1/actions/io.github.LinuxHello.policy'; then
+  check "no_pin_is_set_before_the_password" '! r "sudo test -e /var/lib/linuxhello/users/1000/pin-root.toml"'
+  keys 1 3 5 7 9 1 1 ret; sleep 6
+fi
+bash "$vm" screenshot "$out/3-wizard-pin.png" >/dev/null
 check "the_wizard_sets_the_pin" 'r "sudo test -d /var/lib/linuxhello/users/1000"'
 # The person tries the PIN out in Linux Hello's own window (linux-hello#879), goes on, and closes the last page.
 keys ret
