@@ -95,6 +95,8 @@ ci_change "refuses ci.yml with a package from a file or an address" no 's|qt6-ba
 ci_change "refuses ci.yml with another option of apt-get" no 's/--yes/--yes --allow-unauthenticated/'
 ci_change "refuses ci.yml with a command after the packages" no 's/qt6-base-dev/qt6-base-dev; exit 0/'
 ci_change "refuses ci.yml with a package and another change" no 's/qt6-base-dev/qt6-base-dev jq/; s/--workspace/--lib/'
+ci_change "refuses ci.yml with a command after a backslash and an empty line" no 's/qt6-base-dev/qt6-base-dev \\\n\n            curl example.com/'
+ci_change "refuses ci.yml with a command after a line with only a backslash" no 's/qt6-base-dev/&\n            \\\n            curl example.com/'
 ci_change "refuses ci.yml with a new install command" no 's/^      - run: cargo test/      - run: apt-get install jq\n&/'
 sed 's/qt6-base-dev/qt6-base-dev jq/' "$work/before" >"$work/after"
 pr_fx CLEAN false false "$lead" .github/workflows/dco.yml; run 12
