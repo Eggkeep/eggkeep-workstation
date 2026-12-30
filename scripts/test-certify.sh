@@ -67,7 +67,17 @@ msg2=$(git -C "$work/origin.git" tag -l --format='%(contents)' "$t2" 2>/dev/null
 if [[ $status == 0 ]] && [[ -n "$t2" ]] && grep -q 'lead merge three (#3)' <<<"$msg2" && ! grep -q 'lead merge one' <<<"$msg2"
 then ok "a second certification the same day gets its own tag and lists only the new commits"; else nok "second tag" "status $status: $out"$'\n'"$(tags)"; fi
 
-# 5. A clone of another repository is refused.
+# 5. A bot's own sign-off is no certification: its commit is listed, also when nothing else is left.
+git -C "$work/clone" config --unset "url.$work/origin.git.insteadOf"; git -C "$work/clone" remote set-url origin "$work/origin.git"
+c $'Bump a crate (#4)\n\nSigned-off-by: dependabot[bot] <support@example.com>'
+git -C "$work/clone" remote set-url origin "$url"; git -C "$work/clone" config "url.$work/origin.git.insteadOf" "$url"
+run
+t3=$(tags | grep -- '-3$' || true)
+msg3=$(git -C "$work/origin.git" tag -l --format='%(contents)' "$t3" 2>/dev/null || true)
+if [[ $status == 0 ]] && [[ -n "$t3" ]] && grep -q 'Bump a crate (#4)' <<<"$msg3"
+then ok "a bot's own sign-off is not taken for a certification"; else nok "bot sign-off" "status $status: $out"$'\n'"$(tags)"; fi
+
+# 6. A clone of another repository is refused.
 run linux-hello-architecture
 if [[ $status != 0 ]] && grep -q 'not of LinuxHello/linux-hello-architecture' <<<"$out"; then ok "refuses a clone of a different repository"; else nok "wrong clone" "status $status: $out"; fi
 

@@ -4,7 +4,8 @@
 #
 #   certify.sh [<repo> | <owner>/<repo>]
 #
-# Lists the commits on main since the last dco-certified-* tag that carry no Signed-off-by, then
+# Lists the commits on main since the last dco-certified-* tag that carry no Signed-off-by of a person
+# (a bot's own, such as Dependabot's, certifies nothing), then
 # creates a signed annotated tag dco-certified-<date> at main and pushes it. The tag message lists
 # those commits and ends with your Signed-off-by from `git config user.name` and `user.email`: your
 # certification under the DCO (https://developercertificate.org/) for every commit the tag reaches.
@@ -35,7 +36,8 @@ while IFS= read -r t; do [[ -n "$t" ]] && exclude+=("^$t"); done \
   < <(g for-each-ref --format='%(*objectname)' 'refs/tags/dco-certified-*')
 todo=()
 while IFS= read -r c; do
-  g log -1 --format=%B "$c" | grep -q '^Signed-off-by: ' || todo+=("$c")
+  by_a_person=$(g log -1 --format=%B "$c" | grep '^Signed-off-by: ' | grep -vF '[bot] <' || true)
+  [[ -n "$by_a_person" ]] || todo+=("$c")
 done < <(g rev-list "$tip" "${exclude[@]}")
 if [[ ${#todo[@]} -eq 0 ]]; then log "$slug: every commit on main is certified; no tag"; exit 0; fi
 
@@ -46,7 +48,7 @@ msg=$(
   echo "DCO certification of $slug up to $(g rev-parse --short "$tip")"
   echo
   echo "I certify the Developer Certificate of Origin 1.1 (https://developercertificate.org/)"
-  echo "for every commit this tag reaches that carries no Signed-off-by of its own:"
+  echo "for every commit this tag reaches that carries no Signed-off-by of a person:"
   echo
   for c in "${todo[@]}"; do g log -1 --format='  %h %s' "$c"; done
   echo
