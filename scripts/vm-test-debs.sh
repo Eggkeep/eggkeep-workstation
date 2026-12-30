@@ -17,6 +17,7 @@ tree="${LH_TREE:-$CLONE_DIR}"
 r() { bash "$vm" ssh "$@"; }
 bash "$vm" status | grep -q '^running' || die "the VM is not running: make vm-up"
 source "$(dirname "$0")/vm-debs-common.sh"
+allowed=/etc/linuxhello/policy.d/10-test-vm.toml # scripts/vm.sh up writes it
 fail=0
 check() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=$((fail + 1)); fi; }
 
@@ -35,7 +36,16 @@ check "the_agent_made_its_key_at_the_first_start" 'r "sudo test -s /var/lib/linu
 check "installing_changes_no_pam_file" '[ "$(pam)" = "$before" ]'
 
 log "using it"
-r 'sudo tpm2_dictionarylockout --clear-lockout 2>/dev/null; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10 2>/dev/null; id lhdeb >/dev/null 2>&1 || sudo useradd -m -s /bin/bash lhdeb; echo "lhdeb:account-pass" | sudo chpasswd; echo "lhdeb ALL=(ALL) ALL" | sudo tee /etc/sudoers.d/lhdeb >/dev/null'
+# The Agent takes the TPM's limit over when it starts and allows half of it: one try with the three of a new
+# software TPM. So it starts again once the limit is raised.
+r 'sudo tpm2_dictionarylockout --clear-lockout 2>/dev/null; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10 2>/dev/null; sudo systemctl restart linuxhello-agent; id lhdeb >/dev/null 2>&1 || sudo useradd -m -s /bin/bash lhdeb; echo "lhdeb:account-pass" | sudo chpasswd; echo "lhdeb ALL=(ALL) ALL" | sudo tee /etc/sudoers.d/lhdeb >/dev/null'
+# linux-hello#898: the TPM of the VM is only software, so without the administrator's word nobody gets a PIN.
+r "sudo rm -f $allowed"
+said=$(r 'printf "246810\n246810\n" | sudo -u lhdeb linuxhello-ctl pin set; sudo -u lhdeb linuxhello-ctl status; sudo ls /var/lib/linuxhello/users/$(id -u lhdeb) 2>&1' 2>&1 || true)
+sed 's/^/INFO /' <<<"$said"
+check "a_software_tpm_gets_no_new_pin" 'grep -q "only software" <<<"$said" && ! grep -q "^Done" <<<"$said" && grep -q "No such file" <<<"$said"'
+check "the_status_says_why" 'grep -q "No PIN can be set" <<<"$said"'
+bash "$vm" up >/dev/null # writes the policy file that allows it
 said=$(r 'printf "246810\n246810\n" | sudo -u lhdeb linuxhello-ctl pin set' 2>&1 || true)
 check "a_person_sets_a_pin" 'grep -q Done <<<"$said"'
 said=$(r 'sudo linuxhello-pam enable sudo && linuxhello-pam status' 2>&1 || true)
@@ -77,10 +87,11 @@ check "apt_removes_them" 'r "sudo DEBIAN_FRONTEND=noninteractive apt-get remove 
 check "sudo_is_as_it_was_before" '[ "$(pam)" = "$before" ]'
 check "no_program_and_no_profile_is_left" 'r "[ ! -e /usr/libexec/linuxhello ] && [ -z \"\$(systemctl list-units --plain --no-legend \"linuxhello-*\")\" ] && ! sudo grep -q ^linuxhello- /sys/kernel/security/apparmor/profiles"'
 check "the_pin_is_kept_until_a_purge" 'r "sudo test -d /var/lib/linuxhello/users"'
-r "sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y 'linuxhello*' libpam-linuxhello >/dev/null 2>&1" || true
+r "sudo rm -f $allowed; sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y 'linuxhello*' libpam-linuxhello >/dev/null 2>&1" || true
 left=$(r 'sudo find / -xdev \( -iname "*linuxhello*" -o -iname "*LinuxHello*" \) -not -path "/home/*" -not -path "/proc/*" -not -path "/var/lib/apt/*" -not -path "/var/log/*" -not -path "/var/cache/*" 2>/dev/null' || true)
 [[ -z "$left" ]] || sed 's/^/INFO left behind: /' <<<"$left"
 check "a_purge_leaves_no_file_behind" '[ -z "$left" ]'
 r 'sudo userdel -r lhdeb 2>/dev/null; sudo rm -rf /etc/sudoers.d/lhdeb ~/debs ~/lh-src ~/lh.bundle ~/debs.log ~/console-session.sh ~/pam-files' || true
+bash "$vm" up >/dev/null # for the next check in this VM
 [[ "$fail" -eq 0 ]] && echo "ALL PASSED" || echo "$fail FAILED"
 exit "$fail"
