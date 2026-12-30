@@ -45,7 +45,7 @@ if [[ "$hits" == "$ci" ]]; then
   # The base by its branch name: gh 2.46, which Ubuntu 26.04 ships, has no baseRefOid. The merge base
   # would do as well: a CLEAN pull request is up to date with its base.
   if at "$(jq -r .baseRefName <<<"$info")" >"$tmp/before" && at "$head" >"$tmp/after" \
-     && added=$(python3 -I "$(dirname "$0")/only-adds-packages.py" "$tmp/before" "$tmp/after"); then
+     && added=$(python3 -I "$(dirname "$0")/only-adds-packages.py" 3<"$tmp/before" 4<"$tmp/after"); then
     log "$ci only gets more Ubuntu packages: $added"
     hits=
   fi
