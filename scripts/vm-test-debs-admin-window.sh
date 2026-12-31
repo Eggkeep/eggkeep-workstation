@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The checks are strings run by eval, which shellcheck does not read; $apt comes from vm-debs-common.sh.
 # shellcheck disable=SC2016,SC2034,SC2154
-# linux-hello#799 in the desktop VM: KDE's window "Authentication Required" takes the PIN or a finger, except for the
+# eggkeep#799 in the desktop VM: KDE's window "Authentication Required" takes the PIN or a finger, except for the
 # reset of a forgotten PIN and the early end of a PIN lock, which need the account password. polkit, its agent in
 # Plasma, logind and the keyboard are the real ones; the finger is libfprint's virtual device. Prints PASS or FAIL
 # per check.
@@ -30,14 +30,14 @@ check() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"
 screen() { bash "$vm" screenshot "$out/$1.png" >/dev/null; }
 
 if [[ -n "${LH_DEBS:-}" ]]; then r 'rm -rf ~/debs && mkdir ~/debs'; tar -C "$LH_DEBS" -c . | r 'tar -C ~/debs -x'; else debs_into_vm; fi
-r 'rm -f ~/debs/linuxhello-greeter_*.deb'
+r 'rm -f ~/debs/eggkeep-greeter_*.deb'
 log "a computer like Kubuntu, whose person is an administrator, with a virtual fingerprint reader"
 sddm_instead_of_greetd
 in_sudo_before=$(r 'id -nG lh | grep -cw sudo' || true)
 r 'sudo usermod -aG sudo lh'
 had_pkexec=$(r 'command -v pkexec' || true)
 check "apt_installs_everything" 'r "$apt install -y ~/debs/*.deb fprintd python3-gi pkexec"'
-check "the_installation_turns_the_window_on" 'r "grep -q context=admin-window /etc/pam.d/polkit-1 && ! grep -q linuxhello /usr/lib/pam.d/polkit-1"'
+check "the_installation_turns_the_window_on" 'r "grep -q context=admin-window /etc/pam.d/polkit-1 && ! grep -q eggkeep /usr/lib/pam.d/polkit-1"'
 r 'sudo tpm2_dictionarylockout --clear-lockout; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10' 2>/dev/null || true
 r 's=$(ls /usr/share/wayland-sessions | grep -m1 -E "^plasma(wayland)?\.desktop"); sudo mkdir -p /etc/sddm.conf.d; printf "[Autologin]\nUser=lh\nSession=%s\n" "$s" | sudo tee /etc/sddm.conf.d/lh748.conf >/dev/null
 # As in vm-test-debs-finger.sh: the virtual device, and its socket in a runtime directory of its own.
@@ -59,7 +59,7 @@ r 'cat > /tmp/ask.py; sudo install -m644 /tmp/ask.py /usr/local/share/lh799-ask.
 # Does what the settings page does: opens a prompt, calls Reset or EndPinLock and writes the result to a file.
 import secrets, sys
 from gi.repository import Gio, GLib
-name, path = "io.github.LinuxHello.Agent1", "/io/github/LinuxHello/Agent1"
+name, path = "io.github.Eggkeep.Agent1", "/io/github/Eggkeep/Agent1"
 member, answer, uid, prompt = sys.argv[1], sys.argv[2], int(sys.argv[3]), secrets.token_hex(32)
 bus, loop = Gio.bus_get_sync(Gio.BusType.SYSTEM), GLib.MainLoop()
 def call(method, signature, *values):
@@ -76,15 +76,15 @@ GLib.timeout_add_seconds(100, loop.quit)
 loop.run()
 PY
 restart 1-login
-check "a_person_sets_a_pin" 'r "printf \"246810\n246810\n\" | linuxhello-ctl pin set"'
-r 'pkill -x linuxhello-setu' || true
+check "a_person_sets_a_pin" 'r "printf \"246810\n246810\n\" | eggkeep-ctl pin set"'
+r 'pkill -x eggkeep-setup' || true
 # Plasma opens the programs of the last session again, and a key pressed while no window asks would land there.
 r 'pkill -u lh -x firefox; pkill -u lh -f /firefox/' || true
 r '(sudo timeout 40 fprintd-enroll lh > /tmp/enroll.out 2>&1 &) ; sleep 2; for _ in 1 2 3 4 5 6 7; do sudo python3 /usr/local/share/lh750-scan.py index || true; sleep 0.7; done; sleep 1; cat /tmp/enroll.out' || true
 check "a_finger_is_enrolled" 'r "sudo fprintd-list lh | grep -qi finger"'
 
 # Starts a program in the person's Plasma session three seconds from now, from a timer, so that no SSH session is
-# open when the window asks: with one, Linux Hello offers nothing there. Waits until the window is there. A finger
+# open when the window asks: with one, Eggkeep offers nothing there. Waits until the window is there. A finger
 # comes from a timer too.
 start() { # seconds after which the reader is touched, or 0; then the command
   local touch=$1; shift
@@ -103,7 +103,7 @@ pin() { keys 2 4 6 8 1 0 ret; }
 wrong_pin() { keys 9 9 9 9 9 9 ret; }
 password() { keys 1 3 5 7 9 1 1 ret; }
 # The code of the condition, which no change of a sentence breaks.
-locked_pin() { r 'linuxhello-ctl status --json 2>/dev/null || linuxhello-ctl status' | grep -Eq "pin-locked|PIN is locked"; }
+locked_pin() { r 'eggkeep-ctl status --json 2>/dev/null || eggkeep-ctl status' | grep -Eq "pin-locked|PIN is locked"; }
 
 log "an administrator's action"
 as_root 0; screen 2-window; pin; sleep 5
@@ -126,10 +126,10 @@ check "the_account_password_does" '[ "$(answer)" = 0 ]'
 kill "$ssh_session" 2>/dev/null || true; r 'pkill -x sleep' || true; sleep 2
 
 log "the Agent is stopped"
-r 'sudo systemctl stop linuxhello-agent; sudo systemctl mask --runtime linuxhello-agent' 2>/dev/null || true
+r 'sudo systemctl stop eggkeep-agent; sudo systemctl mask --runtime eggkeep-agent' 2>/dev/null || true
 as_root 0; screen 6-agent-stopped; password; sleep 5
 check "without_the_agent_the_account_password_works" '[ "$(answer)" = 0 ]'
-r 'sudo systemctl unmask --runtime linuxhello-agent; sudo systemctl start linuxhello-agent; sleep 2' 2>/dev/null || true
+r 'sudo systemctl unmask --runtime eggkeep-agent; sudo systemctl start eggkeep-agent; sleep 2' 2>/dev/null || true
 
 log "the reset of a forgotten PIN"
 page Reset; screen 7-reset; pin; sleep 6; screen 8-reset-after-the-pin
@@ -139,7 +139,7 @@ result=$(answer); echo "INFO the page heard: $result"
 check "the_account_password_resets_it" '[ "${result%% *}" = success ]'
 
 log "the early end of a PIN lock"
-check "a_person_sets_a_pin_again" 'r "printf \"246810\n246810\n\" | linuxhello-ctl pin set"'
+check "a_person_sets_a_pin_again" 'r "printf \"246810\n246810\n\" | eggkeep-ctl pin set"'
 echo "INFO the lock is tested with wrong PINs in the window"
 for _ in 1 2 3 4 5 6 7 8 9 10; do
   if locked_pin; then break; fi
@@ -155,8 +155,8 @@ as_root 0; pin; sleep 5
 check "and_the_pin_works_in_the_window_again" '[ "$(answer)" = 0 ]'
 
 log "turning it off"
-check "disable_sudo_gives_the_window_back" 'r "sudo linuxhello-pam disable sudo && [ ! -e /etc/pam.d/polkit-1 ]"'
-r 'sudo linuxhello-pam enable sudo' >/dev/null
+check "disable_sudo_gives_the_window_back" 'r "sudo eggkeep-pam disable sudo && [ ! -e /etc/pam.d/polkit-1 ]"'
+r 'sudo eggkeep-pam enable sudo' >/dev/null
 
 log "put the VM back"
 r 'sudo fprintd-delete lh >/dev/null 2>&1; sudo rm -f /etc/systemd/system/fprintd.service.d/zz-lh750.conf /usr/local/share/lh750-scan.py /usr/local/share/lh799-ask.py /tmp/lh799; sudo systemctl daemon-reload; sudo systemctl stop fprintd' || true

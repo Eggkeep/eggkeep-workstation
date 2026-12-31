@@ -1,18 +1,21 @@
-# Linux Hello workstation tooling. `make` (or `make help`) lists every task; RUNBOOK.md says when
-# to use which. Override defaults on the command line, e.g. make next CLONE_DIR=/tmp/linux-hello
-# Per-checkout overrides (git-ignored), e.g. CLONE_DIR := ../linux-hello
+# Eggkeep workstation tooling. `make` (or `make help`) lists every task; RUNBOOK.md says when
+# to use which. Override defaults on the command line, e.g. make next CLONE_DIR=/tmp/eggkeep
+# Per-checkout overrides (git-ignored), e.g. CLONE_DIR := ../eggkeep
 -include local.mk
-export ORG ?= LinuxHello
-export REPO ?= linux-hello
+export ORG ?= Eggkeep
+export REPO ?= eggkeep
 export OWNER ?= atterdag
-# A clone kept under the short name (architecture, branding) from before the renaming is still found.
-export CLONE_DIR ?= $(firstword $(wildcard $(HOME)/projects/$(ORG)/$(REPO) $(HOME)/projects/$(ORG)/$(patsubst linux-hello-%,%,$(REPO))) $(HOME)/projects/$(ORG)/$(REPO))
+# A clone from before the renaming of 2026-12-30 (~/projects/LinuxHello/linux-hello ...) is still found.
+clone_of = $(firstword $(wildcard $(foreach o,$(ORG) LinuxHello,$(foreach r,$(1) $(patsubst eggkeep%,linux-hello%,$(1)) $(patsubst eggkeep-%,%,$(1)),$(HOME)/projects/$(o)/$(r)))) $(HOME)/projects/$(ORG)/$(1))
+ifneq ($(REPO),eggkeep.github.io)
+export CLONE_DIR ?= $(call clone_of,$(REPO))
+endif
 # Where the private architecture notes are, for the one-off seeding (scripts/seed.sh,
 # scripts/preflight.sh): set ARCH_SRC in local.mk, which is never committed.
 export ARCH_SRC ?=
 export REPO_SLUG ?= $(ORG)/$(REPO)
 # The architecture repository (diagrams, the pinned Structurizr image and its scripts).
-export ARCH_REPO_DIR ?= $(HOME)/projects/$(ORG)/architecture
+export ARCH_REPO_DIR ?= $(call clone_of,eggkeep-architecture)
 BACKLOG := $(CLONE_DIR)/scripts/backlog/backlog.sh
 
 .DEFAULT_GOAL := help
@@ -74,7 +77,7 @@ help:
 	@echo "  make vm-test-face HOWDY_DEB=<deb> FACE_IMAGE=<picture>  the face method against the real Howdy 3 in the VM (loopback camera; needs VM_RELEASE=26.04)"
 	@echo "  make vm-test-pam-sudo     the PAM module in real sudo: right, wrong and empty PIN, stopped Agent; Ubuntu 26.04 VM"
 	@echo "  make vm-test-unlock-window the unlock window in the TPM: opened by the lock screen's PIN, closed by lock, logout, Agent start and reboot; Ubuntu 26.04 VM"
-	@echo "  make vm-test-pin          the whole PIN chain in the VM (Agent, TPM provider, linuxhello-ctl pin set and change); Ubuntu 26.04 VM"
+	@echo "  make vm-test-pin          the whole PIN chain in the VM (Agent, TPM provider, eggkeep-ctl pin set and change); Ubuntu 26.04 VM"
 	@echo "  make vm-test-provider     install the TPM provider with its unit and AppArmor profile in the VM and test it on the VM's TPM (the VM must be of this machine's release: it is a dynamic binary)"
 	@echo "  make vm-test-pam vm-test-rpbind vm-test-uhid          spike 0007 at runtime: which bus a process reaches from inside sudo and a root PAM caller"
 	@echo "  make vm-test-rpbind       spike 119: a credential key bound to its relying party inside the TPM"
@@ -82,28 +85,28 @@ help:
 	@echo "  make vm-test-uhid-session spike 138: one virtual key per user and session, on a seat with two users"
 	@echo "  make vm-test-prompt-identity spike 177: what tells the Agent the prompt is the real one, and what a same-user impostor can do"
 	@echo "  make vm-test-prompt-display spike 616: a real window in the prompt's system unit reaches the session, and ends with it; desktop VM"
-	@echo "  make vm-test-prompt-profile LH_PROMPT_TREE=<linux-hello tree>  the real prompt window under its AppArmor profile, and a same-user program against it; desktop VM"
-	@echo "  make vm-test-kpxc-bridge LH_TREE=<linux-hello tree>  the real KeePassXC bridge behind its socket and AppArmor profile, and a same-user program against it; both releases"
-	@echo "  make vm-test-passkey-file LH_TREE=<linux-hello tree>  a person sets up the passkey file: real Agent, provider and bridge; this machine's release"
-	@echo "  make vm-test-debs LH_TREE=<linux-hello tree>  the Debian packages: apt install, use, upgrade, remove, purge"
-	@echo "  make vm-test-debs-desktop LH_TREE=<linux-hello tree>  the packages of the login screen and the settings page; desktop VM"
-	@echo "  make vm-test-debs-sddm LH_TREE=<linux-hello tree>  from SDDM to the Linux Hello login screen and back, with a restart after each step; desktop VM"
-	@echo "  make vm-test-debs-sddm-sign-in LH_TREE=<linux-hello tree>  signing in at SDDM with the account password, the PIN and a virtual finger; desktop VM"
-	@echo "  make vm-test-debs-kubuntu LH_TREE=<linux-hello tree>  one apt install on a computer with SDDM: wizard, lock screen, sudo, removal; desktop VM"
-	@echo "  make vm-test-debs-face LH_TREE=<linux-hello tree>  the face is ready after installing the packages and a stand-in for Howdy, in either order"
-	@echo "  make vm-test-debs-finger LH_TREE=<linux-hello tree>  a virtual finger for sudo in a Plasma terminal, with and without SSH; desktop VM"
-	@echo "  make vm-test-debs-admin-window LH_TREE=<linux-hello tree>  KDE's window \"Authentication Required\" with a PIN and a virtual finger, and what needs the account password; desktop VM, Ubuntu 26.04"
-	@echo "  make vm-test-debs-lock LH_TREE=<linux-hello tree>  the Plasma lock screen with a PIN and a virtual finger, the ways people use it; desktop VM"
-	@echo "  make vm-test-debs-passkeys LH_TREE=<linux-hello tree>  the passkey list in System Settings, with the keyboard; desktop VM, Ubuntu 26.04"
-	@echo "  make vm-test-passkey-window LH_TREE=<linux-hello tree>  a passkey request end to end: virtual key, Agent, prompt window, typed PIN, software TPM; desktop VM"
-	@echo "  make vm-test-passkey-browser LH_TREE=<linux-hello tree>  a passkey in Firefox and Chromium (Snaps), on a small website in the VM; desktop VM"
-	@echo "  make vm-test-sign-in-time LH_TREE=<linux-hello tree>  that make sign-in-time works, with a software TPM; desktop VM"
+	@echo "  make vm-test-prompt-profile LH_PROMPT_TREE=<eggkeep tree>  the real prompt window under its AppArmor profile, and a same-user program against it; desktop VM"
+	@echo "  make vm-test-kpxc-bridge LH_TREE=<eggkeep tree>  the real KeePassXC bridge behind its socket and AppArmor profile, and a same-user program against it; both releases"
+	@echo "  make vm-test-passkey-file LH_TREE=<eggkeep tree>  a person sets up the passkey file: real Agent, provider and bridge; this machine's release"
+	@echo "  make vm-test-debs LH_TREE=<eggkeep tree>  the Debian packages: apt install, use, upgrade, remove, purge"
+	@echo "  make vm-test-debs-desktop LH_TREE=<eggkeep tree>  the packages of the login screen and the settings page; desktop VM"
+	@echo "  make vm-test-debs-sddm LH_TREE=<eggkeep tree>  from SDDM to the Eggkeep login screen and back, with a restart after each step; desktop VM"
+	@echo "  make vm-test-debs-sddm-sign-in LH_TREE=<eggkeep tree>  signing in at SDDM with the account password, the PIN and a virtual finger; desktop VM"
+	@echo "  make vm-test-debs-kubuntu LH_TREE=<eggkeep tree>  one apt install on a computer with SDDM: wizard, lock screen, sudo, removal; desktop VM"
+	@echo "  make vm-test-debs-face LH_TREE=<eggkeep tree>  the face is ready after installing the packages and a stand-in for Howdy, in either order"
+	@echo "  make vm-test-debs-finger LH_TREE=<eggkeep tree>  a virtual finger for sudo in a Plasma terminal, with and without SSH; desktop VM"
+	@echo "  make vm-test-debs-admin-window LH_TREE=<eggkeep tree>  KDE's window \"Authentication Required\" with a PIN and a virtual finger, and what needs the account password; desktop VM, Ubuntu 26.04"
+	@echo "  make vm-test-debs-lock LH_TREE=<eggkeep tree>  the Plasma lock screen with a PIN and a virtual finger, the ways people use it; desktop VM"
+	@echo "  make vm-test-debs-passkeys LH_TREE=<eggkeep tree>  the passkey list in System Settings, with the keyboard; desktop VM, Ubuntu 26.04"
+	@echo "  make vm-test-passkey-window LH_TREE=<eggkeep tree>  a passkey request end to end: virtual key, Agent, prompt window, typed PIN, software TPM; desktop VM"
+	@echo "  make vm-test-passkey-browser LH_TREE=<eggkeep tree>  a passkey in Firefox and Chromium (Snaps), on a small website in the VM; desktop VM"
+	@echo "  make vm-test-sign-in-time LH_TREE=<eggkeep tree>  that make sign-in-time works, with a software TPM; desktop VM"
 	@echo "  make vm-test-prompt-launch spike 177 follow-up: a non-root Agent starts the prompt as a system unit, and what a same-user impostor can do"
 	@echo "  make vm-test-uvup         spike 120: resident keys, presence and user verification in the virtual CTAP authenticator, browsers, and a same-user process against the prompt"
 	@echo "  make vm-test-realsites    spike 118: the virtual CTAP authenticator on real sites (webauthn.io, webauthn.me, Yubico demo) in Chrome stable, Snaps and a Flatpak"
 	@echo "  make tpm-cost [TCTI=device:/dev/tpmrm0 HARDWARE=yes]  spike 154: TPM cost per passkey assertion (swtpm by default; HARDWARE=yes for this machine's TPM)"
-	@echo "  make sign-in-time HARDWARE=yes [ROUNDS=10]  times passkey sign-ins on this computer, where Linux Hello is installed: you type the PIN each time (linux-hello#210)"
-	@echo "  make unlock-time [ROUNDS=5]  times how long a finger takes to open the Plasma lock screen of this computer (linux-hello#208)"
+	@echo "  make sign-in-time HARDWARE=yes [ROUNDS=10]  times passkey sign-ins on this computer, where Eggkeep is installed: you type the PIN each time (eggkeep#210)"
+	@echo "  make unlock-time [ROUNDS=5]  times how long a finger takes to open the Plasma lock screen of this computer (eggkeep#208)"
 	@echo
 	@echo "Architecture repository: the pinned Structurizr image (needs the architecture checkout at $(ARCH_REPO_DIR))"
 	@echo "  make image-check [ENGINE=podman|docker]   pull the pinned image from the org's registry, else Docker Hub, and say which"
@@ -141,7 +144,7 @@ certify: ; @bash scripts/certify.sh $(REPO)
 merge-class:
 	@test -n "$(PR)" || { echo "usage: make merge-class PR=<number> [REPO=<repo>]"; exit 1; }
 	@bash scripts/merge-class.sh --pr $(PR) $(REPO)
-decisions: ; @gh issue list --repo $(ORG)/linux-hello --label decision --state open --json number,title,url --jq '.[] | "  #\(.number)  \(.title)\n        \(.url)"'
+decisions: ; @gh issue list --repo $(ORG)/eggkeep --label decision --state open --json number,title,url --jq '.[] | "  #\(.number)  \(.title)\n        \(.url)"'
 
 # --- Implementer ----------------------------------------------------------------------------
 claude-gpu: ; @bash local/claude-local-gpu.sh
@@ -275,10 +278,10 @@ vm-test-agent-all:
 # The scripts live in $(ARCH_REPO_DIR)/scripts (resolve-image.sh, mirror-image.sh, image.env).
 ENGINE ?= podman
 image-check:
-	@test -f $(ARCH_REPO_DIR)/scripts/resolve-image.sh || { echo "$(ARCH_REPO_DIR)/scripts/resolve-image.sh missing: clone LinuxHello/linux-hello-architecture there and pull main (or set ARCH_REPO_DIR)"; exit 1; }
+	@test -f $(ARCH_REPO_DIR)/scripts/resolve-image.sh || { echo "$(ARCH_REPO_DIR)/scripts/resolve-image.sh missing: clone Eggkeep/eggkeep-architecture there and pull main (or set ARCH_REPO_DIR)"; exit 1; }
 	@bash $(ARCH_REPO_DIR)/scripts/resolve-image.sh $(ENGINE) >/dev/null
 image-mirror:
-	@test -f $(ARCH_REPO_DIR)/scripts/mirror-image.sh || { echo "$(ARCH_REPO_DIR)/scripts/mirror-image.sh missing: clone LinuxHello/linux-hello-architecture there and pull main (or set ARCH_REPO_DIR)"; exit 1; }
+	@test -f $(ARCH_REPO_DIR)/scripts/mirror-image.sh || { echo "$(ARCH_REPO_DIR)/scripts/mirror-image.sh missing: clone Eggkeep/eggkeep-architecture there and pull main (or set ARCH_REPO_DIR)"; exit 1; }
 	@bash $(ARCH_REPO_DIR)/scripts/mirror-image.sh
 
 # --- Checks ---------------------------------------------------------------------------------

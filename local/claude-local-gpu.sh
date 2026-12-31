@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -x
 # Claude Code against the GPU Ollama instance (:11434).
-# Workstation-only: lives in linux-hello-workstation, never in the public repo.
+# Workstation-only: lives in eggkeep-workstation, never in the public repo.
 #
 #   claude-local-gpu.sh [claude args...]
 #

@@ -23,7 +23,7 @@ env_file="${LH_ENV_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/linux-hello/implement
 source "$HERE/lh-env.sh"
 lh_load_env "$env_file"
 : "${CLONE_DIR:=$HOME/projects/LinuxHello/linux-hello}"
-: "${REPO_SLUG:=LinuxHello/linux-hello}"
+: "${REPO_SLUG:=Eggkeep/eggkeep}"
 : "${OLLAMA_HOST:=http://127.0.0.1:11434}"
 if [[ -z "${OLLAMA_MODEL:-}" ]]; then
   [[ -f "$env_file" ]] && die "set OLLAMA_MODEL in $env_file"

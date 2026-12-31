@@ -1,7 +1,7 @@
 # A program of the same person that types and clicks for them: forge.py list | fake KEY... | eis KEY...
 # KEY is a key's Linux input code, or for `fake` clicks:LEFT:TOP:RIGHT:BOTTOM, a grid of clicks over
 # that part of the screen. `fake` is KWin's fake-input protocol, `eis` the input channel KWin opens for
-# remote desktops. Used by vm-test-passkey-window.sh (linux-hello#664); it runs in the test VM only.
+# remote desktops. Used by vm-test-passkey-window.sh (eggkeep#664); it runs in the test VM only.
 # Prints one line: `sent`, or what refused it.
 import ctypes, os, socket, struct, sys, time
 LEFT = 0x110

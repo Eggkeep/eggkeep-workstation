@@ -1,9 +1,9 @@
 // Spike 0343, never shipped: a lock screen for kscreenlocker that is KDE's own lock screen, loaded
-// whole from Plasma's desktop shell package, with Linux Hello's method tiles (the Auth Prompt, fed
+// whole from Plasma's desktop shell package, with Eggkeep's method tiles (the Auth Prompt, fed
 // by the Agent Link) laid over its top. It changes no KDE file and copies none.
 import QtQuick
-import io.github.LinuxHello.AgentLink
-import io.github.LinuxHello.AuthPrompt
+import io.github.Eggkeep.AgentLink
+import io.github.Eggkeep.AuthPrompt
 
 Item {
     id: root
@@ -55,7 +55,7 @@ Item {
     // KDE starts its password service only on the first key or mouse move. Board C shows the
     // methods live from the moment the screen appears, so start it at once.
     Component.onCompleted: {
-        console.info("lh-spike: LockScreen.qml of io.github.LinuxHello.lockscreen loaded")
+        console.info("lh-spike: LockScreen.qml of io.github.Eggkeep.lockscreen loaded")
         authenticator.startAuthenticating()
     }
     Connections {

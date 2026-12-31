@@ -24,7 +24,7 @@ Run every command from this repository's root, on the workstation, unless a step
 | **Implementer** | The local model that codes one issue from its brief (`make implement`). |
 | **Brief** | The `## Implementation brief` comment on an issue. The implementer takes the **last** such comment on the issue. |
 | **Lane** | Where an issue waits: `implement`, `brief`, `spike`, `review`, `stuck`, `untriaged`. `make next` shows the first issue of each. |
-| **Gates** | `make gates` in the `linux-hello` clone: formatting, clippy, tests, `cargo deny`, audit, the unsafe policy, fuzz seeds, docs and the C4 check. |
+| **Gates** | `make gates` in the `eggkeep` clone: formatting, clippy, tests, `cargo deny`, audit, the unsafe policy, fuzz seeds, docs and the C4 check. |
 | **Sign-off** | Your DCO `Signed-off-by:` line on every commit. You add it with `make signoff PR=<n>`; nobody else does. |
 | **Clone** | Your checkout of the project repository, `~/projects/LinuxHello/linux-hello` (`CLONE_DIR`). The tooling edits it, so keep it clean and on `main` between runs. |
 

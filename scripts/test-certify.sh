@@ -22,7 +22,7 @@ git config --global user.name Maintainer
 git config --global user.email dev@example.com
 git config --global commit.gpgsign false
 
-url="https://github.com/LinuxHello/linux-hello.git"
+url="https://github.com/Eggkeep/eggkeep.git"
 git init -q --bare "$work/origin.git"
 git clone -q "$work/origin.git" "$work/clone" 2>/dev/null
 c() { git -C "$work/clone" commit -q --allow-empty -m "$1"; git -C "$work/clone" push -q origin main; }
@@ -78,8 +78,8 @@ if [[ $status == 0 ]] && [[ -n "$t3" ]] && grep -q 'Bump a crate (#4)' <<<"$msg3
 then ok "a bot's own sign-off is not taken for a certification"; else nok "bot sign-off" "status $status: $out"$'\n'"$(tags)"; fi
 
 # 6. A clone of another repository is refused.
-run linux-hello-architecture
-if [[ $status != 0 ]] && grep -q 'not of LinuxHello/linux-hello-architecture' <<<"$out"; then ok "refuses a clone of a different repository"; else nok "wrong clone" "status $status: $out"; fi
+run eggkeep-architecture
+if [[ $status != 0 ]] && grep -q 'not of Eggkeep/eggkeep-architecture' <<<"$out"; then ok "refuses a clone of a different repository"; else nok "wrong clone" "status $status: $out"; fi
 
 echo "$pass passed, $fail failed"
 [[ $fail -eq 0 ]]

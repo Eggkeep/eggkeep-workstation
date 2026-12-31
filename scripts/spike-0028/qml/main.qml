@@ -1,5 +1,5 @@
 import QtQuick
-import io.github.LinuxHello.Plasma
+import io.github.Eggkeep.Plasma
 
 Item {
     AgentState {

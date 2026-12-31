@@ -33,7 +33,7 @@ root >/dev/null 2>&1
 check "the_config_file_is_not_run" '[ ! -e "$work/ran" ]'
 printf 'LH_VM_ROOT=/srv/vm/lh\n' > "$conf"
 check "vm_sh_puts_a_vm_under_the_root_by_its_name" 'LH_VM_NAME=linux-hello-vm-2604 bash "$here/vm.sh" status | grep -qx "directory: /srv/vm/lh/linux-hello-vm-2604"'
-check "vm_sh_default_name_is_linux_hello_vm" 'bash "$here/vm.sh" status | grep -qx "directory: /srv/vm/lh/linux-hello-vm"'
+check "vm_sh_default_name_is_eggkeep_vm" 'bash "$here/vm.sh" status | grep -qx "directory: /srv/vm/lh/linux-hello-vm"'
 check "an_explicit_lh_vm_dir_still_wins" 'LH_VM_DIR=/elsewhere/vm bash "$here/vm.sh" status | grep -qx "directory: /elsewhere/vm"'
 check "the_makefile_uses_the_root" '[ "$(make -s -C "$here/.." vm-root VM_RELEASE=26.04 | cut -d" " -f1)" = /srv/vm/lh ]'
 
@@ -41,7 +41,7 @@ check "the_makefile_uses_the_root" '[ "$(make -s -C "$here/.." vm-root VM_RELEAS
 # image is itself made on the 26.04 VM's image, as the real desktop VM is.
 old="$work/old" new="$work/new"
 printf 'LH_VM_ROOT=%s\nOTHER=kept\n' "$old" > "$conf"
-mkdir -p "$old/linux-hello-vm" "$old/linux-hello-vm-2604" "$old/linux-hello-vm-2604-desktop" "$old/linux-hello"
+mkdir -p "$old/linux-hello-vm" "$old/linux-hello-vm-2604" "$old/linux-hello-vm-2604-desktop" "$old/eggkeep"
 qemu-img create -q -f qcow2 "$old/linux-hello-vm/ubuntu-24.04-server-cloudimg-amd64.img" 16M
 qemu-img create -q -f qcow2 -b "$old/linux-hello-vm/ubuntu-24.04-server-cloudimg-amd64.img" -F qcow2 "$old/linux-hello-vm/disk.qcow2" 32M
 qemu-img create -q -f qcow2 "$old/linux-hello-vm-2604/ubuntu-26.04-server-cloudimg-amd64.img" 16M
@@ -67,7 +67,7 @@ bash "$here/vm-move.sh" "$new" >/dev/null 2>&1; rc=$?
 check "the_move_succeeds" '[ $rc -eq 0 ]'
 check "every_vm_directory_is_under_the_new_root" '[ -d "$new/linux-hello-vm" ] && [ -d "$new/linux-hello-vm-2604" ] && [ -d "$new/linux-hello-vm-2604-desktop" ]'
 check "the_old_vm_directories_are_gone" '[ ! -e "$old/linux-hello-vm" ] && [ ! -e "$old/linux-hello-vm-2604-desktop" ]'
-check "a_directory_that_is_not_a_vm_stays" '[ -d "$old/linux-hello" ] && [ ! -e "$new/linux-hello" ]'
+check "a_directory_that_is_not_a_vm_stays" '[ -d "$old/eggkeep" ] && [ ! -e "$new/eggkeep" ]'
 check "the_tpm_state_moved_with_its_vm" 'grep -qx state "$new/linux-hello-vm/tpm/tpm2-00.permall"'
 check "the_disk_points_at_its_image_in_the_new_root" 'qemu-img info "$new/linux-hello-vm/disk.qcow2" | grep -qx "backing file: $new/linux-hello-vm/ubuntu-24.04-server-cloudimg-amd64.img"'
 check "the_whole_desktop_chain_opens_from_the_new_root" 'qemu-img info --backing-chain "$new/linux-hello-vm-2604-desktop/disk.qcow2" >/dev/null && ! qemu-img info --backing-chain "$new/linux-hello-vm-2604-desktop/disk.qcow2" | grep -q "$old"'

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Times passkey sign-ins in the desktop VM (LinuxHello/linux-hello#210). Called by vm-test-passkey-window.sh.
+"""Times passkey sign-ins in the desktop VM (Eggkeep/eggkeep#210). Called by vm-test-passkey-window.sh.
 
     vm-passkey-budget.py ROUNDS LIMIT_MS        run in the VM's directory, where monitor.sock is
 

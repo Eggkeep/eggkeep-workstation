@@ -5,7 +5,7 @@
 #
 #   lead-merge.sh <pr> [<repo>]
 #
-# The repository defaults to $ORG/$REPO (LinuxHello/linux-hello). A pull request is merged only if
+# The repository defaults to $ORG/$REPO (Eggkeep/eggkeep). A pull request is merged only if
 # it is open, not a draft, not from a fork, GitHub reports it CLEAN (every required check green, up
 # to date with its base), at least one of its commits has an Assisted-by trailer, and it changes
 # none of the files that govern this process: those the maintainer merges himself (decision 5). One

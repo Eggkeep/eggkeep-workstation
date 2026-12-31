@@ -6,7 +6,7 @@
 #   scripts/implementer-env.sh
 #
 # The file lands at ${LH_ENV_FILE:-${XDG_CONFIG_HOME:-~/.config}/linux-hello/implementer.env} with
-# mode 600. Values the script can know are filled in: this checkout, the linux-hello clone, and the
+# mode 600. Values the script can know are filled in: this checkout, the eggkeep clone, and the
 # model given as OLLAMA_MODEL=<model:tag> when you run it (no model name is built in: which models
 # run here is a detail of the machine). Everything else keeps the example's default.
 set -euo pipefail

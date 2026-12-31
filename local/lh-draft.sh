@@ -6,19 +6,19 @@
 #   lh-draft.sh adr <title> <decision>   draft an ADR (status Proposed); <decision> is text or a file
 #
 # The draft goes to ${LH_DRAFT_DIR:-~/.cache/linux-hello-drafts}/ and its path is printed. The model
-# can only read the linux-hello clone (Read, Grep, Glob) and gets no GitHub or git credential: this
+# can only read the eggkeep clone (Read, Grep, Glob) and gets no GitHub or git credential: this
 # script fetches the issue itself and puts an outline of the files it names in the prompt (lh-context.sh),
 # so the model rarely needs a tool call. Exploring ate the window and compaction cannot work in it. The model for the role "draft" is loaded first and unloaded after
 # (local/lh-model.sh); a model that an interactive session uses is not evicted unless LH_EVICT=1.
 #
-# Environment: CLONE_DIR (linux-hello clone), ARCH_REPO_DIR (architecture clone, for the ADR template),
+# Environment: CLONE_DIR (eggkeep clone), ARCH_REPO_DIR (architecture clone, for the ADR template),
 # REPO_SLUG, LH_EXAMPLE_BRIEF (issue whose brief is the worked example, default 106),
 # LH_THINK (0 default: the model does not think, through local/lh-nothink-relay.py; a thinking model used
 # the whole reply cap and left no answer, measured 2026-11-13), LH_DRAFT_MAX_TURNS (default 8, the ADR run; the brief draft has no tools and 3 turns), LH_DRAFT_CONTEXT_BYTES (default 24000), LH_DRAFT_MAX_OUTPUT (default 6000, Claude Code's cap on one reply), LH_MODELS_ENV and the settings of local/lh-model.sh.
 set -euo pipefail
 : "${CLONE_DIR:=$HOME/projects/LinuxHello/linux-hello}"
 : "${ARCH_REPO_DIR:=$HOME/projects/LinuxHello/linux-hello-architecture}"
-: "${REPO_SLUG:=LinuxHello/linux-hello}"
+: "${REPO_SLUG:=Eggkeep/eggkeep}"
 : "${LH_EXAMPLE_BRIEF:=106}"
 : "${LH_DRAFT_MAX_TURNS:=8}"
 : "${LH_THINK:=0}"

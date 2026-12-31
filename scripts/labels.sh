@@ -8,13 +8,13 @@ log "labels on $ORG/$REPO"
 while IFS='|' read -r name color desc; do
   gh label create "$name" --repo "$ORG/$REPO" --color "$color" --description "$desc" --force >/dev/null
 done <<'LABELS'
-container:dbus|1d76db|linuxhello-dbus interface crate
-container:agent|1d76db|Linux Hello Agent
-container:pam|1d76db|pam_linuxhello
+container:dbus|1d76db|eggkeep-dbus interface crate
+container:agent|1d76db|Eggkeep Agent
+container:pam|1d76db|pam_eggkeep
 container:tpm-provider|1d76db|TPM credential provider
 container:kpxc-bridge|1d76db|KeePassXC provider bridge
 container:plasma|1d76db|Plasma integration
-container:ctl|1d76db|linuxhello-ctl
+container:ctl|1d76db|eggkeep-ctl
 container:security|1d76db|AppArmor, Tetragon, alert rules
 container:policy|1d76db|Policy schema and stores
 container:workspace|1d76db|Cross-cutting: workspace, CI, governance, docs

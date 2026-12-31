@@ -32,14 +32,14 @@ chmod +x "$work/bin/gh"
 
 repo_fx() { # <repo> <squash> <merge> <rebase>
   printf '{"default_branch":"main","allow_squash_merge":%s,"allow_merge_commit":%s,"allow_rebase_merge":%s}' "$2" "$3" "$4" \
-    >"$work/fx/repos_LinuxHello_$1"
+    >"$work/fx/repos_Eggkeep_$1"
 }
 ruleset_fx() { # <repo> <id> <include> <rules json>
   printf '{"id":%s,"name":"main","target":"branch","enforcement":"active","bypass_actors":[],"conditions":{"ref_name":{"include":["%s"],"exclude":[]}},"rules":%s}' \
-    "$2" "$3" "$4" >"$work/fx/repos_LinuxHello_$1_rulesets_$2"
+    "$2" "$3" "$4" >"$work/fx/repos_Eggkeep_$1_rulesets_$2"
 }
 list_fx() { # <repo> <json list>
-  echo "$2" >"$work/fx/repos_LinuxHello_$1_rulesets"
+  echo "$2" >"$work/fx/repos_Eggkeep_$1_rulesets"
 }
 run() { : >"$work/writes"; status=0; out="$(PATH="$work/bin:$PATH" bash "$here/merge-rules.sh" "$@" 2>&1)" || status=$?; }
 
@@ -52,8 +52,8 @@ ruleset_fx lh 7 '~DEFAULT_BRANCH' "$unsigned"
 ruleset_fx lh 8 'refs/tags/v*' '[{"type":"required_signatures"}]'
 list_fx lh '[{"id":7,"target":"branch","enforcement":"active"},{"id":8,"target":"tag","enforcement":"active"}]'
 run lh
-put=$(grep '^PUT repos/LinuxHello/lh/rulesets/7 ' "$work/writes" | cut -d' ' -f3- || true)
-if [[ $status == 0 ]] && grep -q '^PATCH repos/LinuxHello/lh {"allow_squash_merge":true,"allow_merge_commit":false,"allow_rebase_merge":false}$' "$work/writes" \
+put=$(grep '^PUT repos/Eggkeep/lh/rulesets/7 ' "$work/writes" | cut -d' ' -f3- || true)
+if [[ $status == 0 ]] && grep -q '^PATCH repos/Eggkeep/lh {"allow_squash_merge":true,"allow_merge_commit":false,"allow_rebase_merge":false}$' "$work/writes" \
    && [[ "$(jq '[.rules[] | select(.type=="required_signatures")] | length' <<<"$put")" == 1 ]] \
    && [[ "$(jq -c '.rules[] | select(.type=="pull_request") | .parameters.allowed_merge_methods' <<<"$put")" == '["squash"]' ]] \
    && [[ "$(jq -c '[.rules[].type]' <<<"$put")" == '["deletion","pull_request","required_signatures"]' ]] \
@@ -82,7 +82,7 @@ if [[ $status != 0 ]] && grep -q 'no active ruleset covers main' <<<"$out"
 then ok "fails when no active ruleset covers main"; else nok "no ruleset" "status $status: $out"; fi
 
 # 5. The default branch is not main: fail before writing.
-printf '{"default_branch":"master","allow_squash_merge":true,"allow_merge_commit":true,"allow_rebase_merge":true}' >"$work/fx/repos_LinuxHello_old"
+printf '{"default_branch":"master","allow_squash_merge":true,"allow_merge_commit":true,"allow_rebase_merge":true}' >"$work/fx/repos_Eggkeep_old"
 run old
 if [[ $status != 0 ]] && [[ ! -s "$work/writes" ]] && grep -q 'default branch is not main' <<<"$out"
 then ok "refuses a repository whose default branch is not main"; else nok "default branch" "status $status: $out"; fi

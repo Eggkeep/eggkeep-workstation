@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The public "Linux Hello roadmap" project board: create it once, then mirror the issues onto it.
+# The public "Eggkeep roadmap" project board: create it once, then mirror the issues onto it.
 # Labels and blocked-by links on the issues stay the source of truth; this copies them into the
 # board's fields (Lane, Priority, Order, Waiting for) and archives closed issues. Idempotent.
 # Edit labels, not board fields: the next run overwrites board fields.
@@ -10,7 +10,7 @@
 # UNTESTED against the GitHub API.
 set -euo pipefail
 source "$(dirname "$0")/../common.sh"
-TITLE="${BOARD_TITLE:-Linux Hello roadmap}"
+TITLE="${BOARD_TITLE:-Eggkeep roadmap}"
 BACKLOG="${LH_BACKLOG:-$CLONE_DIR/scripts/backlog/backlog.sh}"
 for c in gh jq; do command -v "$c" >/dev/null || die "$c not installed"; done
 gh auth status 2>&1 | grep -q "'project'" || die "gh lacks the project scope: run  gh auth refresh -s project"
@@ -25,7 +25,7 @@ if [[ -z "$num" ]]; then
 fi
 pid=$(gh project view "$num" --owner "$ORG" --format json --jq .id)
 gh project edit "$num" --owner "$ORG" --visibility PUBLIC \
-  --description "What is next in Linux Hello. Mirrors issue labels; edit labels, not this board." >/dev/null
+  --description "What is next in Eggkeep. Mirrors issue labels; edit labels, not this board." >/dev/null
 gh project link "$num" --owner "$ORG" --repo "$ORG/$REPO" >/dev/null 2>&1 || true
 log "project #$num: https://github.com/orgs/$ORG/projects/$num"
 

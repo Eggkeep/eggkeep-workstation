@@ -48,7 +48,7 @@ pr_fx CLEAN false false "$lead" crates/x/src/lib.rs
 run 12
 if [[ $status == 0 ]] && grep -qx -- '--squash' "$work/merge" && grep -qx 'Do a thing (#12)' "$work/merge" \
    && [[ "$(grep -c '^Assisted-by: Claude Code (model)$' "$work/merge")" == 1 ]] && ! grep -q 'Signed-off-by' "$work/merge" \
-   && grep -q -- '--repo' "$work/merge" && grep -qx 'LinuxHello/linux-hello' "$work/merge"
+   && grep -q -- '--repo' "$work/merge" && grep -qx 'Eggkeep/eggkeep' "$work/merge"
 then ok "merges a green Lead pull request with its Assisted-by trailer and no Signed-off-by"; else nok "green merge" "status $status: $out"$'\n'"$(cat "$work/merge" 2>/dev/null)"; fi
 
 # 2. Not CLEAN, a draft, from a fork: refused, nothing merged.
@@ -104,8 +104,8 @@ if [[ $status != 0 && ! -e "$work/merge" ]]; then ok "the exception is for ci.ym
 
 # 5. Another repository by name; bad usage.
 pr_fx CLEAN false false "$lead" docs/x.md
-run 3 linux-hello-architecture
-if [[ $status == 0 ]] && grep -qx 'LinuxHello/linux-hello-architecture' "$work/merge"; then ok "merges in another repository named by its short name"; else nok "other repo" "status $status: $out"; fi
+run 3 eggkeep-architecture
+if [[ $status == 0 ]] && grep -qx 'Eggkeep/eggkeep-architecture' "$work/merge"; then ok "merges in another repository named by its short name"; else nok "other repo" "status $status: $out"; fi
 run abc
 if [[ $status != 0 ]] && grep -q 'usage:' <<<"$out"; then ok "a non-numeric PR is a usage error"; else nok "usage" "status $status: $out"; fi
 

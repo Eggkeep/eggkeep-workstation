@@ -86,7 +86,7 @@ new_case() {
 out="" status=0
 run() { # run the command with the stubs; extra env first
   status=0
-  out="$(env FIX="$FIX" PATH="$work/bin:$PATH" CLONE_DIR="$work/clone" REPO_SLUG=LinuxHello/linux-hello \
+  out="$(env FIX="$FIX" PATH="$work/bin:$PATH" CLONE_DIR="$work/clone" REPO_SLUG=Eggkeep/eggkeep \
         LH_BACKLOG="$work/bin/fake-backlog" LH_DRAFT_CMD="$work/bin/fake-draft" LH_DRAFT_DIR="$work/drafts" \
         LH_MEMORY_ENV=/nonexistent LH_MEMORY_DIR="$work/none" \
         GH_TOKEN=secret ANTHROPIC_BASE_URL=http://127.0.0.1:1 ANTHROPIC_API_KEY=local "$@" \
@@ -98,8 +98,8 @@ new_case picks
 run
 check "the_first_unblocked_brief_issue_is_picked_and_adrs_are_skipped_aloud" "$([[ $status -eq 0 ]] && grep -q 'draft brief 146' "$FIX/draft.log" && grep -q '#22' <<<"$out" && grep -qi 'decision' <<<"$out" && ! grep -q 'draft brief 22' "$FIX/draft.log"; echo $?)"
 check "a_blocked_issue_and_a_spike_are_never_picked" "$(! grep -qE 'draft brief (131|50)' "$FIX/draft.log"; echo $?)"
-check "a_clean_brief_is_published_with_the_documented_command" "$(grep -q "issue comment 146 --repo LinuxHello/linux-hello --body-file $work/drafts/brief-146.md" "$FIX/gh.log"; echo $?)"
-check "a_published_issue_is_set_to_ready" "$(grep -q 'issue edit 146 --repo LinuxHello/linux-hello --add-label status:ready' "$FIX/gh.log"; echo $?)"
+check "a_clean_brief_is_published_with_the_documented_command" "$(grep -q "issue comment 146 --repo Eggkeep/eggkeep --body-file $work/drafts/brief-146.md" "$FIX/gh.log"; echo $?)"
+check "a_published_issue_is_set_to_ready" "$(grep -q 'issue edit 146 --repo Eggkeep/eggkeep --add-label status:ready' "$FIX/gh.log"; echo $?)"
 check "the_result_says_it_was_published" "$(grep -qi 'published' <<<"$out" && ! grep -qi 'NOT PUBLISHED' <<<"$out"; echo $?)"
 
 new_case skips_architecture

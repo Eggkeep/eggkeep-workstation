@@ -15,16 +15,16 @@ cat >"$work/bin/gh" <<EOF
 #!/usr/bin/env bash
 echo "gh \$*" >>"$work/calls"
 case "\$*" in
-  "api repos/LinuxHello/linux-hello/issues/1")
+  "api repos/Eggkeep/eggkeep/issues/1")
     echo '{"id":101,"state":"open","title":"One","labels":[{"name":"status:needs-brief"},{"name":"priority:later"},{"name":"type:docs"}]}' ;;
-  "api repos/LinuxHello/linux-hello/issues/2")
+  "api repos/Eggkeep/eggkeep/issues/2")
     echo '{"id":102,"state":"open","title":"Two","labels":[{"name":"status:ready"},{"name":"priority:now"}]}' ;;
-  "api repos/LinuxHello/linux-hello/issues/3")
+  "api repos/Eggkeep/eggkeep/issues/3")
     echo '{"id":103,"state":"closed","title":"Three","labels":[]}' ;;
-  "api repos/LinuxHello/linux-hello/issues/1/dependencies/blocked_by --jq .[].number") echo 2 ;;
-  "api repos/LinuxHello/linux-hello/issues/"*"/dependencies/blocked_by --jq .[].number") ;;
-  "api repos/LinuxHello/linux-hello/issues/2 --jq .id") echo 102 ;;
-  "api repos/LinuxHello/linux-hello/issues/3 --jq .id") echo 103 ;;
+  "api repos/Eggkeep/eggkeep/issues/1/dependencies/blocked_by --jq .[].number") echo 2 ;;
+  "api repos/Eggkeep/eggkeep/issues/"*"/dependencies/blocked_by --jq .[].number") ;;
+  "api repos/Eggkeep/eggkeep/issues/2 --jq .id") echo 102 ;;
+  "api repos/Eggkeep/eggkeep/issues/3 --jq .id") echo 103 ;;
   "issue edit"*|"api -X POST"*) ;;
   *) echo "unexpected gh \$*" >&2; exit 1 ;;
 esac
@@ -40,11 +40,11 @@ out=$(run)
 
 t=apply_sets_one_status_and_priority_and_keeps_other_labels
 out=$(APPLY=1 run)
-grep -q 'issue edit 1 --repo LinuxHello/linux-hello --add-label status:ready --add-label priority:now --remove-label status:needs-brief --remove-label priority:later' "$work/calls" \
+grep -q 'issue edit 1 --repo Eggkeep/eggkeep --add-label status:ready --add-label priority:now --remove-label status:needs-brief --remove-label priority:later' "$work/calls" \
   && ! grep -q 'remove-label type:docs' "$work/calls" && ok "$t" || nok "$t" "$(cat "$work/calls")"
 
 t=apply_adds_only_missing_blocked_by_links
-grep -q 'api -X POST repos/LinuxHello/linux-hello/issues/1/dependencies/blocked_by -F issue_id=103' "$work/calls" \
+grep -q 'api -X POST repos/Eggkeep/eggkeep/issues/1/dependencies/blocked_by -F issue_id=103' "$work/calls" \
   && ! grep -q 'issue_id=102' "$work/calls" && ok "$t" || nok "$t" "$(cat "$work/calls")"
 
 t=issue_already_right_is_left_alone

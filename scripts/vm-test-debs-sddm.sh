@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The checks are strings run by eval, which shellcheck does not read.
 # shellcheck disable=SC2016,SC2034
-# linux-hello#747 in the desktop VM: from SDDM, Kubuntu's login screen, to Linux Hello's and back, as
-# docs/packages.md of linux-hello says. The VM restarts after every step, because that is when a person
+# eggkeep#747 in the desktop VM: from SDDM, Kubuntu's login screen, to Eggkeep's and back, as
+# docs/packages.md of eggkeep says. The VM restarts after every step, because that is when a person
 # would find out. Prints PASS or FAIL per check.
 #
 #   export LH_VM_NAME=linux-hello-vm-2604-desktop LH_VM_RELEASE=26.04 LH_VM_SSH_PORT=2224
@@ -11,7 +11,7 @@
 # Run it directly: `make` points at the VM without a desktop. The packages are built with `make debs` of
 # $LH_TREE (default: $CLONE_DIR), see vm-debs-common.sh. It changes only the VM: it takes greetd out and
 # installs SDDM and the X server at the start, and at the end takes SDDM out and puts greetd back,
-# disabled, as scripts/vm-desktop.sh leaves it. Linux Hello must not be installed there.
+# disabled, as scripts/vm-desktop.sh leaves it. Eggkeep must not be installed there.
 set -euo pipefail
 source "$(dirname "$0")/../common.sh"
 source "$(dirname "$0")/vm-config.sh"
@@ -29,9 +29,9 @@ fail=0
 check() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=$((fail + 1)); fi; }
 wait_for() { r "for _ in \$(seq $1); do $2 && exit 0; sleep 0.5; done; exit 1"; }
 sddm_shows() { wait_for 60 "pgrep -u sddm sddm-greeter >/dev/null" && ! r "pgrep -x greetd"; }
-linux_hello_shows() { wait_for 60 "pgrep -u _greetd -x linuxhello-gree >/dev/null" && ! r "pgrep -x sddm"; }
+eggkeep_shows() { wait_for 60 "pgrep -u _greetd -x eggkeep-greeter >/dev/null" && ! r "pgrep -x sddm"; }
 debs_into_vm
-r 'rm -f ~/debs/linuxhello-desktop_*.deb' # it turns Linux Hello on; vm-test-debs-kubuntu.sh checks it
+r 'rm -f ~/debs/eggkeep-desktop_*.deb' # it turns Eggkeep on; vm-test-debs-kubuntu.sh checks it
 log "a computer with SDDM"
 sddm_instead_of_greetd
 restart 1-sddm
@@ -42,11 +42,11 @@ restart 2-installed
 check "installing_changes_no_login_screen" sddm_shows
 
 log "the switch"
-said=$(r 'printf "246810\n246810\n" | linuxhello-ctl pin set' 2>&1 || true)
+said=$(r 'printf "246810\n246810\n" | eggkeep-ctl pin set' 2>&1 || true)
 check "a_person_sets_a_pin" 'grep -q Done <<<"$said"'
-check "the_two_commands_of_the_guide_succeed" 'r "sudo linuxhello-pam enable login && sudo linuxhello-greetd switch"'
+check "the_two_commands_of_the_guide_succeed" 'r "sudo eggkeep-pam enable login && sudo eggkeep-greetd switch"'
 restart 3-switched
-check "linux_hello_shows_the_login_screen" linux_hello_shows
+check "eggkeep_shows_the_login_screen" eggkeep_shows
 keys ctrl-alt-f3; sleep 4; keys l h ret; sleep 3; keys ret; sleep 3; keys 1 3 5 7 9 1 1 ret; sleep 4
 bash "$vm" screenshot "$out/4-console.png" >/dev/null
 check "enter_and_the_password_sign_in_on_the_text_console" 'r "ps -o user= -t tty3 | grep -qx lh"'
@@ -55,16 +55,16 @@ keys 2 4 6 8 1 0 ret
 check "the_pin_signs_in_and_plasma_starts" 'wait_for 80 "pgrep -u lh -x plasmashell"'
 check "sddm_is_updated" 'r "$apt install -y --reinstall sddm"'
 restart 5-sddm-updated
-check "an_update_of_sddm_does_not_take_the_login_screen_back" linux_hello_shows
+check "an_update_of_sddm_does_not_take_the_login_screen_back" eggkeep_shows
 
 log "the way back"
-check "disable_succeeds" 'r "sudo linuxhello-greetd disable"'
+check "disable_succeeds" 'r "sudo eggkeep-greetd disable"'
 restart 6-back
 check "sddm_is_back" sddm_shows
-check "a_second_switch_succeeds" 'r "sudo linuxhello-greetd switch"'
+check "a_second_switch_succeeds" 'r "sudo eggkeep-greetd switch"'
 restart 7-switched-again
-check "linux_hello_shows_it_again" linux_hello_shows
-check "apt_removes_the_packages" 'r "$apt remove -y linuxhello"'
+check "eggkeep_shows_it_again" eggkeep_shows
+check "apt_removes_the_packages" 'r "$apt remove -y eggkeep"'
 restart 8-removed
 check "sddm_is_back_after_the_removal" sddm_shows
 

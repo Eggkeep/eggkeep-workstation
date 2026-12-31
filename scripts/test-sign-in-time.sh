@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The sums and refusals of scripts/sign-in-time.py, without a desktop, a TPM or Linux Hello.
+# The sums and refusals of scripts/sign-in-time.py, without a desktop, a TPM or Eggkeep.
 # scripts/vm-test-sign-in-time.sh runs the whole of it in the desktop VM.
 set -euo pipefail
 cd "$(dirname "$0")"

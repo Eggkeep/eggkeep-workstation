@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spike linux-hello#120 in the test VM: resident keys, user presence and user verification in the virtual
+# Spike eggkeep#120 in the test VM: resident keys, user presence and user verification in the virtual
 # CTAP authenticator, and what a process of the same user can do against the prompt (#139). The prototype
 # (scripts/spike-0120/lhctap2.py) extends the spike 0094 one; a stub Prompt UI shows the relying-party id;
 # the browsers are driven through the prompt. Prints PASS/FAIL per check and INFO lines with the
@@ -13,7 +13,7 @@
 #   Default: A B C. Takes about 25 minutes (the 62 s wait for the 60 s cap, the browser matrix).
 #
 # It changes only the VM: packages, a python venv with playwright and python-fido2, an AppArmor profile,
-# /usr/local/libexec/linuxhello/lh-prompt-stub, files under ~lh/spike120 and /var/lib/lhctap2.
+# /usr/local/libexec/eggkeep/lh-prompt-stub, files under ~lh/spike120 and /var/lib/lhctap2.
 set -euo pipefail
 source "$(dirname "$0")/../common.sh"
 vm="$(dirname "$0")/vm.sh"

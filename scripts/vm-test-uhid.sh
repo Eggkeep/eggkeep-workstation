@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spike linux-hello#121 in the test VM: what does the uhid helper cost in privilege, and how far can
+# Spike eggkeep#121 in the test VM: what does the uhid helper cost in privilege, and how far can
 # it be confined? A small Rust probe (scripts/uhid-probe.rs) stands in for the helper, and for a
 # compromised one. Prints PASS/FAIL per check; a check named *_is_still_possible documents a gap that
 # the profile cannot close. Exits non-zero if any check failed.
@@ -24,7 +24,7 @@ bash "$vm" ssh 'sudo -H bash -s' <<'REMOTE'
 set +e
 fail=0
 check() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=$((fail + 1)); fi; }
-P=/usr/local/libexec/linuxhello/uhid-probe
+P=/usr/local/libexec/eggkeep/uhid-probe
 install -D -m755 /home/lh/uhid-probe $P
 id lhctap >/dev/null 2>&1 || useradd -r -M -s /usr/sbin/nologin lhctap
 rm -f /etc/udev/rules.d/70-lh-uhid.rules /etc/udev/rules.d/72-lh-uhid-no-input.rules
@@ -53,9 +53,9 @@ sleep 4
 cat > /etc/apparmor.d/lh-uhid-probe <<'PROFILE'
 abi <abi/4.0>,
 include <tunables/global>
-profile lh-uhid-probe /usr/local/libexec/linuxhello/uhid-probe {
+profile lh-uhid-probe /usr/local/libexec/eggkeep/uhid-probe {
   include <abstractions/base>
-  /usr/local/libexec/linuxhello/uhid-probe mr,
+  /usr/local/libexec/eggkeep/uhid-probe mr,
   /dev/uhid rw,
   deny network,
   deny capability,
@@ -95,7 +95,7 @@ sleep 6
 
 # 6. The mitigation: a udev rule that makes the session ignore any input device from uhid.
 cat > /etc/udev/rules.d/72-lh-uhid-no-input.rules <<'RULE'
-# Linux Hello: a uhid device is a security key, not a keyboard. Input devices made through uhid are
+# Eggkeep: a uhid device is a security key, not a keyboard. Input devices made through uhid are
 # hidden from libinput and from the seat, so a compromised helper cannot type into a session.
 SUBSYSTEM=="input", DEVPATH=="*/virtual/misc/uhid/*", ENV{ID_INPUT}="", ENV{ID_INPUT_KEY}="", ENV{ID_INPUT_KEYBOARD}="", ENV{ID_INPUT_MOUSE}="", ENV{ID_INPUT_TOUCHPAD}="", ENV{ID_INPUT_JOYSTICK}="", ENV{LIBINPUT_IGNORE_DEVICE}="1", TAG-="seat", TAG-="uaccess", TAG-="power-switch"
 RULE

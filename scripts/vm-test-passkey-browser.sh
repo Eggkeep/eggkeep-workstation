@@ -3,7 +3,7 @@
 # shellcheck disable=SC2016,SC2034,SC2329
 # A passkey in real browsers, in the desktop VM: Firefox and Chromium as Ubuntu ships them (Snaps) and,
 # with LH_BROWSERS="... chrome", Chrome from Google. The browser opens a small website in the VM
-# (scripts/vm-passkey-site.py), finds Linux Hello's virtual security key, and the person types the PIN
+# (scripts/vm-passkey-site.py), finds Eggkeep's virtual security key, and the person types the PIN
 # into the real prompt window: for a passkey in the TPM and for a portable one in the person's KeePassXC
 # file. The website checks each answer as a real one does, the signature
 # included. Prints PASS or FAIL per check.
@@ -12,9 +12,9 @@
 #   scripts/vm.sh up && scripts/vm-test-passkey-browser.sh [DIR]   screenshots go to DIR
 #   LH_BROWSERS=firefox scripts/vm-test-passkey-browser.sh         one browser only
 #
-# Run it directly: `make` points at the VM without a desktop. $LH_TREE is the linux-hello tree to test
+# Run it directly: `make` points at the VM without a desktop. $LH_TREE is the eggkeep tree to test
 # (default: $CLONE_DIR). It changes only the VM: it installs the browsers (several hundred MB on the
-# first run) and Linux Hello, sets a PIN for lh, and removes everything but the browsers again.
+# first run) and Eggkeep, sets a PIN for lh, and removes everything but the browsers again.
 set -euo pipefail
 source "$(dirname "$0")/../common.sh"
 source "$(dirname "$0")/vm-config.sh"
@@ -22,7 +22,7 @@ source "$(dirname "$0")/vm-config.sh"
 vm="$(dirname "$0")/vm.sh"
 scripts="$(cd "$(dirname "$0")" && pwd)"
 out="${1:-browser-shots}"
-tree="${LH_TREE:-${CLONE_DIR:-$(dirname "$0")/../../linux-hello}}"
+tree="${LH_TREE:-${CLONE_DIR:-$(dirname "$0")/../../eggkeep}}"
 mkdir -p "$out"
 bash "$vm" status | grep -q '^running' || die "the VM is not running: scripts/vm.sh up"
 r() { bash "$vm" ssh "$@"; }
@@ -43,15 +43,15 @@ for b in ${LH_BROWSERS:-firefox chromium}; do
   esac
 done
 passkey_session
-U=linuxhello-prompt@1000.service
+U=eggkeep-prompt@1000.service
 since=$(r 'date "+%F %T"')
 passkey_wake
 session='export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus;'
-r 'printf "246810\n246810\n" | linuxhello-ctl pin set' | grep -q Done || die "no PIN was set"
+r 'printf "246810\n246810\n" | eggkeep-ctl pin set' | grep -q Done || die "no PIN was set"
 r "$session systemctl --user reset-failed 2>/dev/null; systemctl --user stop lh-site lh-browser 2>/dev/null; rm -f /tmp/lh649-answers; systemd-run --user --quiet --collect --unit=lh-site -p StandardOutput=append:/tmp/lh649-answers python3 /tmp/lh649/site.py"
 
 # Opens the website in $browser at one step, waits for the window and four seconds more, because Chromium
-# opens a box of its own up to two seconds after it (linux-hello#735), takes a screenshot, types the keys, and
+# opens a box of its own up to two seconds after it (eggkeep#735), takes a screenshot, types the keys, and
 # leaves the website's verdict in $answer and whether the window ran in $window. Each step is a new start of
 # the browser with a new profile, so nothing but the passkey is carried over.
 browser='' answer='' account='' window='' keep_open='' again='' picking=''
@@ -69,7 +69,7 @@ visit() { # make|second|signin|any, screenshot name, keys...
   if [[ -n "$keep_open" ]]; then return 0; fi
   if [[ "$window" = active ]]; then keys "$@"; fi
   # Chromium asks once more whether to use the account that the key named, unless the person picked it
-  # in our window (linux-hello#796): then nothing is pressed here, and the sign-in has to end by itself.
+  # in our window (eggkeep#796): then nothing is pressed here, and the sign-in has to end by itself.
   if [[ "$step" != make ]] && [[ "$step" != second ]] && [[ -z "$picking" ]] && [[ "$browser" != firefox ]]; then sleep 2; bash "$vm" screenshot "$out/$browser-$shot-asks.png" >/dev/null; [ "$step" != any ] || keys ret; fi
   answer=$(r 'for _ in $(seq 50); do [ -s /tmp/lh649-answers ] && break; sleep 0.2; done; cat /tmp/lh649-answers 2>/dev/null' | python3 -c 'import json,sys
 for line in sys.stdin:
@@ -95,11 +95,11 @@ for browser in ${LH_BROWSERS:-firefox chromium}; do
   check "${browser}_gets_nothing_for_a_wrong_pin" '[ "$window" = active ] && [ "$answer" != signed ]'
   visit signin 5-refuse esc
   check "${browser}_gets_nothing_when_the_person_refuses" '[ "$window" = active ] && [ "$answer" != signed ]'
-  # linux-hello#738: Firefox sends a refused request again.
+  # eggkeep#738: Firefox sends a refused request again.
   check "after_a_refusal_in_${browser}_the_window_stays_away" '[ "$again" = no ]'
 done
 
-# linux-hello#796: two accounts. The newest, lh2, comes first in the window; the older one is picked.
+# eggkeep#796: two accounts. The newest, lh2, comes first in the window; the older one is picked.
 log "two accounts at one website"
 for browser in ${LH_BROWSERS:-firefox chromium}; do
   visit second 6-second 2 4 6 8 1 0 ret
@@ -108,7 +108,7 @@ for browser in ${LH_BROWSERS:-firefox chromium}; do
   check "${browser}_signs_in_with_the_picked_account_and_asks_nothing_more" '[ "$window" = active ] && [ "$answer" = signed ] && [ "$account" = lh ]'
 done
 
-# linux-hello#736: a browser that quits sends no cancel. Its request must end, or the key stays busy.
+# eggkeep#736: a browser that quits sends no cancel. Its request must end, or the key stays busy.
 log "a browser that is closed while its request waits"
 quits() { r "$session systemctl --user stop lh-browser; for _ in \$(seq 50); do systemctl is-active --quiet $U || exit 0; sleep 0.1; done; exit 1"; }
 for browser in ${LH_BROWSERS:-firefox chromium}; do
@@ -120,11 +120,11 @@ done
 
 log "a portable passkey, in the person's KeePassXC file"
 r 'sudo bash -s' <<'REMOTE'
-install -d -m 755 /etc/linuxhello /etc/linuxhello/policy.d
-printf '[rp_class.portable]\nmatch = ["localhost"]\nprovider = "keepassxc"\n' > /etc/linuxhello/policy.d/90-lh711.toml
-chmod 644 /etc/linuxhello/policy.d/90-lh711.toml
+install -d -m 755 /etc/eggkeep /etc/eggkeep/policy.d
+printf '[rp_class.portable]\nmatch = ["localhost"]\nprovider = "keepassxc"\n' > /etc/eggkeep/policy.d/90-lh711.toml
+chmod 644 /etc/eggkeep/policy.d/90-lh711.toml
 REMOTE
-check "the_person_sets_up_the_file" 'r "printf \"246810\nlong pass phrase\nlong pass phrase\n\" | linuxhello-ctl passkey-file" | grep -q "Done\."'
+check "the_person_sets_up_the_file" 'r "printf \"246810\nlong pass phrase\nlong pass phrase\n\" | eggkeep-ctl passkey-file" | grep -q "Done\."'
 for browser in ${LH_BROWSERS:-firefox chromium}; do
   visit make 7-portable-make 2 4 6 8 1 0 ret
   check "${browser}_makes_a_portable_passkey" '[ "$window" = active ] && [ "$answer" = made ]'
@@ -132,12 +132,12 @@ for browser in ${LH_BROWSERS:-firefox chromium}; do
   visit signin 8-portable-signin 2 4 6 8 1 0 ret
   check "${browser}_signs_in_with_it_and_the_signature_verifies" '[ "$window" = active ] && [ "$answer" = signed ]'
 done
-check "keepassxc_finds_them_in_the_file" 'r "echo long pass phrase | keepassxc-cli ls -q .local/share/linuxhello/passkeys.kdbx" | grep -q localhost'
+check "keepassxc_finds_them_in_the_file" 'r "echo long pass phrase | keepassxc-cli ls -q .local/share/eggkeep/passkeys.kdbx" | grep -q localhost'
 
-denied=$(r "sudo journalctl --since '$since' -o cat --no-pager | grep 'apparmor=\"DENIED\"' | grep linuxhello" || true)
+denied=$(r "sudo journalctl --since '$since' -o cat --no-pager | grep 'apparmor=\"DENIED\"' | grep eggkeep" || true)
 [[ -z "$denied" ]] || sed -E 's/.*(apparmor="DENIED")/INFO \1/; s/ pid=.* label=/ label=/' <<<"$denied" | sort | uniq -c | head
-check "no_profile_of_linux_hello_denies_anything" '[ -z "$denied" ]'
-r "sudo journalctl --since '$since' -o cat --no-pager -u linuxhello-agent -u linuxhello-ctap -u $U | tail -20" | sed 's/^/INFO log: /'
+check "no_profile_of_eggkeep_denies_anything" '[ -z "$denied" ]'
+r "sudo journalctl --since '$since' -o cat --no-pager -u eggkeep-agent -u eggkeep-ctap -u $U | tail -20" | sed 's/^/INFO log: /'
 
 log "put the VM back"
 r "$session systemctl --user stop lh-site lh-browser 2>/dev/null; rm -f /tmp/lh649-answers" || true

@@ -120,7 +120,7 @@ check "the_lint_reports_inconsistencies" "$(grep -q INCONSISTENT <<<"$pts"; echo
 
 # Out-of-scope names that are not files the brief edits (a prose mention, a bare word, a directory
 # prefix, a C4 owner) are not conflicts; a listed file or a test name that is also out of scope still is.
-fp=$'## Implementation brief\n### 2. Files\nDo not change `src/merge.rs`. Where a bullet names `agent`, that is a C4 owner, not a file.\n- `crates/linuxhello-agent/tests/props.rs`: x\n- `docs/security/properties.md`: y\n### 3. Properties and tests first\n- `fresh_test_name`: a\n### 6. Out of scope\n`src/merge.rs`; all of `crates/`; `agent`; `security/`; `tpmProvider`.\n'
+fp=$'## Implementation brief\n### 2. Files\nDo not change `src/merge.rs`. Where a bullet names `agent`, that is a C4 owner, not a file.\n- `crates/eggkeep-agent/tests/props.rs`: x\n- `docs/security/properties.md`: y\n### 3. Properties and tests first\n- `fresh_test_name`: a\n### 6. Out of scope\n`src/merge.rs`; all of `crates/`; `agent`; `security/`; `tpmProvider`.\n'
 cc=$(printf '%s\n' "$fp" | python3 -I "$here/lh-brief-checks.py" "$work/clone")
 check "scope_check_ignores_prose_mentions_bare_words_and_directory_prefixes" "$([[ -z "$(grep SCOPE <<<"$cc")" ]]; echo $?)"
 bp=$'## Implementation brief\n### 2. Files\n- `src/lib.rs`: x\n### 3. Properties and tests first\n- `fresh_test_name`: a\n### 6. Out of scope\n`lib.rs`; `fresh_test_name`.\n'

@@ -1,4 +1,4 @@
-//! The Rust behind the spike's QML object: whether the Linux Hello Agent answers on the system
+//! The Rust behind the spike's QML object: whether the Eggkeep Agent answers on the system
 //! bus. Safe code only.
 
 use core::pin::Pin;
@@ -19,8 +19,8 @@ impl qobject::AgentState {
             let connection = zbus::Connection::system().await?;
             connection
                 .call_method(
-                    Some("io.github.LinuxHello.Agent1"),
-                    "/io/github/LinuxHello/Agent1",
+                    Some("io.github.Eggkeep.Agent1"),
+                    "/io/github/Eggkeep/Agent1",
                     Some("org.freedesktop.DBus.Peer"),
                     "Ping",
                     &(),

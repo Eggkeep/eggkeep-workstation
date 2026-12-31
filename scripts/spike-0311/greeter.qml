@@ -1,4 +1,4 @@
-// Spike 0311's greeter window: what pam_linuxhello says, with its kind. Throwaway spike code.
+// Spike 0311's greeter window: what pam_eggkeep says, with its kind. Throwaway spike code.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -15,7 +15,7 @@ ApplicationWindow {
         spacing: 14
 
         Label {
-            text: "Linux Hello — greetd spike"
+            text: "Eggkeep — greetd spike"
             color: "#fcfcfc"
             font.pixelSize: 28
         }

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Turns a test VM into one with a desktop, for the login and lock screens: Plasma on Wayland from
 # Ubuntu's archive, without SDDM, and greetd with cage (a compositor that shows one program full
-# screen) for Linux Hello's greeter. Also the Qt Quick runtime, what builds
-# Linux Hello in the VM (scripts/vm-build.sh) and, on 26.04, PySide6 for spike greeters written in
+# screen) for Eggkeep's greeter. Also the Qt Quick runtime, what builds
+# Eggkeep in the VM (scripts/vm-build.sh) and, on 26.04, PySide6 for spike greeters written in
 # QML with a Python part. It changes only the VM; run it once after scripts/vm.sh up.
 #
 #   export LH_VM_RELEASE=26.04 LH_VM_NAME=linux-hello-vm-2604-desktop LH_VM_SSH_PORT=2224 \
@@ -32,7 +32,7 @@ sudo apt-get install -y -q plasma-desktop plasma-workspace kwin-wayland "${only[
   konsole greetd cage qt6-wayland \
   qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
   qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtqml-workerscript fprintd sddm- >/dev/null
-# What scripts/vm-build.sh needs to build Linux Hello in the VM.
+# What scripts/vm-build.sh needs to build Eggkeep in the VM.
 sudo apt-get install -y -q rustup g++ binutils qt6-base-dev qt6-base-dev-tools qt6-declarative-dev qt6-declarative-dev-tools >/dev/null
 sudo systemctl disable --now greetd >/dev/null 2>&1 || true
 sudo systemctl set-default graphical.target >/dev/null

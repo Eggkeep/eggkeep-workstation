@@ -32,7 +32,7 @@ from cryptography.hazmat.primitives.serialization import load_pem_public_key
 PIN = os.environ.get("LH_PIN", "123456")
 STATE = os.environ.get("LH_STATE", "/var/lib/lhctap2")
 RUN = os.environ.get("LH_RUN", "/run/lhctap2")
-PROMPT_CMD = os.environ.get("LH_PROMPT_CMD", "/usr/local/libexec/linuxhello/lh-prompt-stub")
+PROMPT_CMD = os.environ.get("LH_PROMPT_CMD", "/usr/local/libexec/eggkeep/lh-prompt-stub")
 PROMPT_USER = os.environ.get("LH_PROMPT_USER", "lh")
 PROMPT_LABEL = os.environ.get("LH_PROMPT_LABEL", "")        # expected AppArmor label; empty = do not check
 DISPLAY = os.environ.get("LH_DISPLAY", ":99")
@@ -506,7 +506,7 @@ class Device:
         self.pending = {}
         self.busy = None
         self.aborts = set()
-        create = struct.pack("<I128s64s64sHHIIII4096s", UHID_CREATE2, b"Linux Hello spike", b"", b"",
+        create = struct.pack("<I128s64s64sHHIIII4096s", UHID_CREATE2, b"Eggkeep spike", b"", b"",
                              len(RDESC), 3, 0x1209, 0xF1D0, 1, 0, RDESC.ljust(4096, b"\0"))
         os.write(self.fd, create)
         log("uhid device created")

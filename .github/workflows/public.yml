@@ -1,7 +1,7 @@
 name: Public content
 
 # This repository is public: no tracked file may describe the maintainer's machine
-# (scripts/check-public.sh, linux-hello AGENTS.md invariant 8).
+# (scripts/check-public.sh, eggkeep AGENTS.md invariant 8).
 on:
   pull_request:
   push:

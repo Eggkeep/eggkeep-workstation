@@ -390,7 +390,7 @@ class Indexing(unittest.TestCase):
         issues = [{"number": 131, "title": "Verify uid", "body": "body text", "state": "OPEN",
                    "updatedAt": "2026-11-10T10:00:00Z", "comments": [{"body": "## Implementation brief\n\nx"}]}]
         store = MemStore()
-        indexer.index_issues(store, HashEmbedder(), "LinuxHello/linux-hello", "public", issues)
+        indexer.index_issues(store, HashEmbedder(), "Eggkeep/eggkeep", "public", issues)
         row = store.rows()[0]
         self.assertEqual((row["kind"], row["tier"], row["doc_status"], row["doc_date"]),
                          ("issue", "public", "open", "2026-11-10"))

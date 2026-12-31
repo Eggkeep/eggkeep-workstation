@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What the checks of a passkey in the desktop VM share: Linux Hello is built, installed with every part a
+# What the checks of a passkey in the desktop VM share: Eggkeep is built, installed with every part a
 # passkey needs, and a Plasma session of the user lh runs. Sourced by vm-test-passkey-window.sh and
 # vm-test-passkey-browser.sh after they set $vm, $tree, $LH_VM_DIR and r(), and sourced vm-build.sh.
 # It changes only the VM; passkey_put_back removes what it installed.
@@ -7,12 +7,12 @@
 
 # Builds the programs into $work, which the caller may add files to; all of it goes to /tmp/lh649 in the VM.
 passkey_build() {
-  log "building Linux Hello"
+  log "building Eggkeep"
   work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
-  vm_build "$tree" "$work" linuxhello-agent linuxhello-ctap linuxhello-tpm-provider linuxhello-ctl linuxhello-kpxc-bridge
+  vm_build "$tree" "$work" eggkeep-agent eggkeep-ctap eggkeep-tpm-provider eggkeep-ctl eggkeep-kpxc-bridge
   mkdir "$work/prompt"
-  cp "$tree"/plasma/linuxhello-prompt/qml/*.qml "$work/prompt/"
-  cp "$tree"/plasma/linuxhello-prompt/linuxhello{-prompt.desktop,.svg} "$work/" 2>/dev/null || true # a tree from before #737
+  cp "$tree"/plasma/eggkeep-prompt/qml/*.qml "$work/prompt/"
+  cp "$tree"/plasma/eggkeep-prompt/eggkeep{-prompt.desktop,.svg} "$work/" 2>/dev/null || true # a tree from before #737
   cp -r "$tree/security" "$work/security"
 }
 
@@ -23,32 +23,32 @@ passkey_install() {
 set -euo pipefail
 cd /tmp/lh649
 python3 -c 'import fido2' 2>/dev/null || { apt-get update -q >/dev/null; DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y -q python3-fido2 >/dev/null; }
-systemctl stop 'linuxhello-prompt@*' linuxhello-ctap linuxhello-agent linuxhello-tpm-provider 2>/dev/null || true
-systemd-sysusers "$PWD/security/systemd/linuxhello.sysusers" # Ubuntu 24.04 wants the whole path
-install -d /usr/libexec/linuxhello /usr/share/linuxhello/prompt /usr/lib/linuxhello
-install -m 755 bin/linuxhello-{agent,ctap,tpm-provider,prompt,kpxc-bridge} /usr/libexec/linuxhello/
+systemctl stop 'eggkeep-prompt@*' eggkeep-ctap eggkeep-agent eggkeep-tpm-provider 2>/dev/null || true
+systemd-sysusers "$PWD/security/systemd/eggkeep.sysusers" # Ubuntu 24.04 wants the whole path
+install -d /usr/libexec/eggkeep /usr/share/eggkeep/prompt /usr/lib/eggkeep
+install -m 755 bin/eggkeep-{agent,ctap,tpm-provider,prompt,kpxc-bridge} /usr/libexec/eggkeep/
 command -v keepassxc-cli >/dev/null || { apt-get update -q >/dev/null; DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y -q --no-install-recommends keepassxc >/dev/null 2>&1; }
-install -m 755 bin/linuxhello-ctl /usr/bin/
-install -m 644 prompt/*.qml /usr/share/linuxhello/prompt/
-[ ! -f linuxhello.svg ] || { install -D -m 644 linuxhello-prompt.desktop -t /usr/share/applications; install -D -m 644 linuxhello.svg -t /usr/share/icons/hicolor/scalable/apps; }
-rm -rf /usr/lib/linuxhello/qml; cp -r qml /usr/lib/linuxhello/; chmod -R a+rX /usr/lib/linuxhello
+install -m 755 bin/eggkeep-ctl /usr/bin/
+install -m 644 prompt/*.qml /usr/share/eggkeep/prompt/
+[ ! -f eggkeep.svg ] || { install -D -m 644 eggkeep-prompt.desktop -t /usr/share/applications; install -D -m 644 eggkeep.svg -t /usr/share/icons/hicolor/scalable/apps; }
+rm -rf /usr/lib/eggkeep/qml; cp -r qml /usr/lib/eggkeep/; chmod -R a+rX /usr/lib/eggkeep
 install -m 644 security/dbus/*.conf /usr/share/dbus-1/system.d/
 install -m 644 security/dbus/*.service /usr/share/dbus-1/system-services/
 install -m 644 security/polkit/*.rules /etc/polkit-1/rules.d/
-# Ubuntu 24.04's polkit cannot name the caller's unit; it has rules of its own (linux-hello#666).
+# Ubuntu 24.04's polkit cannot name the caller's unit; it has rules of its own (eggkeep#666).
 if [ "$(. /etc/os-release && echo "$ID $VERSION_ID")" = "ubuntu 24.04" ]; then install -m 644 security/polkit/ubuntu-24.04/*.rules /etc/polkit-1/rules.d/; fi
 install -m 644 security/polkit/*.policy /usr/share/polkit-1/actions/
 install -m 644 security/udev/*.rules /etc/udev/rules.d/
-install -m 644 security/systemd/linuxhello-{agent,ctap,tpm-provider}.service security/systemd/linuxhello-prompt@.service security/systemd/linuxhello-kpxc-bridge@.* /usr/lib/systemd/system/
-install -m 644 security/apparmor/linuxhello-{agent,ctap,tpm-provider,prompt,kpxc-bridge} /etc/apparmor.d/
-apparmor_parser -r -K /etc/apparmor.d/linuxhello-{agent,ctap,tpm-provider,prompt,kpxc-bridge}
+install -m 644 security/systemd/eggkeep-{agent,ctap,tpm-provider}.service security/systemd/eggkeep-prompt@.service security/systemd/eggkeep-kpxc-bridge@.* /usr/lib/systemd/system/
+install -m 644 security/apparmor/eggkeep-{agent,ctap,tpm-provider,prompt,kpxc-bridge} /etc/apparmor.d/
+apparmor_parser -r -K /etc/apparmor.d/eggkeep-{agent,ctap,tpm-provider,prompt,kpxc-bridge}
 modprobe uhid; udevadm control --reload; udevadm trigger --subsystem-match=misc --action=add; udevadm settle
 systemctl reload dbus; systemctl restart polkit; systemctl daemon-reload; systemctl reset-failed
 # A throwaway software TPM that allows many wrong tries, and no PIN from an earlier run.
 tpm2_dictionarylockout --clear-lockout; tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10
-rm -rf /var/lib/linuxhello/users /var/lib/linuxhello/pinlock.toml /tmp/lh649-credential /home/lh/.local/share/linuxhello /etc/linuxhello/policy.d/90-lh711.toml
-systemctl start linuxhello-tpm-provider; sleep 2
-systemctl start linuxhello-agent; sleep 1; systemctl start linuxhello-ctap
+rm -rf /var/lib/eggkeep/users /var/lib/eggkeep/pinlock.toml /tmp/lh649-credential /home/lh/.local/share/eggkeep /etc/eggkeep/policy.d/90-lh711.toml
+systemctl start eggkeep-tpm-provider; sleep 2
+systemctl start eggkeep-agent; sleep 1; systemctl start eggkeep-ctap
 REMOTE
 }
 
@@ -87,12 +87,12 @@ passkey_wake() {
 
 passkey_put_back() {
   r 'sudo bash -s' <<'REMOTE' || true
-systemctl stop 'linuxhello-prompt@*' 'linuxhello-kpxc-bridge@*' linuxhello-ctap linuxhello-agent linuxhello-tpm-provider
-rm -rf /etc/linuxhello/policy.d/90-lh711.toml /home/lh/.local/share/linuxhello
-apparmor_parser -R /etc/apparmor.d/linuxhello-prompt; apparmor_parser -R /etc/apparmor.d/linuxhello-ctap
-rm -rf /etc/apparmor.d/linuxhello-{prompt,ctap} /usr/lib/systemd/system/linuxhello-{ctap.service,prompt@.service} /usr/libexec/linuxhello/linuxhello-{ctap,prompt} /usr/share/linuxhello/prompt /usr/share/applications/linuxhello-prompt.desktop /usr/share/icons/hicolor/scalable/apps/linuxhello.svg /usr/lib/linuxhello/qml /etc/polkit-1/rules.d/51-linuxhello-prompt.rules /etc/udev/rules.d/7[012]-linuxhello-*.rules
-rm -f /etc/linuxhello/policy.d/99-lh157.toml
-rm -rf /var/lib/linuxhello/users /var/lib/linuxhello/pinlock.toml /tmp/lh649 /tmp/lh649-*
+systemctl stop 'eggkeep-prompt@*' 'eggkeep-kpxc-bridge@*' eggkeep-ctap eggkeep-agent eggkeep-tpm-provider
+rm -rf /etc/eggkeep/policy.d/90-lh711.toml /home/lh/.local/share/eggkeep
+apparmor_parser -R /etc/apparmor.d/eggkeep-prompt; apparmor_parser -R /etc/apparmor.d/eggkeep-ctap
+rm -rf /etc/apparmor.d/eggkeep-{prompt,ctap} /usr/lib/systemd/system/eggkeep-{ctap.service,prompt@.service} /usr/libexec/eggkeep/eggkeep-{ctap,prompt} /usr/share/eggkeep/prompt /usr/share/applications/eggkeep-prompt.desktop /usr/share/icons/hicolor/scalable/apps/eggkeep.svg /usr/lib/eggkeep/qml /etc/polkit-1/rules.d/51-eggkeep-prompt.rules /etc/udev/rules.d/7[012]-eggkeep-*.rules
+rm -f /etc/eggkeep/policy.d/99-lh157.toml
+rm -rf /var/lib/eggkeep/users /var/lib/eggkeep/pinlock.toml /tmp/lh649 /tmp/lh649-*
 [ -f /etc/greetd/config.toml.lh649 ] && mv /etc/greetd/config.toml.lh649 /etc/greetd/config.toml
 udevadm control --reload; udevadm trigger --subsystem-match=misc --action=add; systemctl daemon-reload; systemctl restart polkit
 REMOTE

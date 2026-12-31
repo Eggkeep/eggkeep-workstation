@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Rewrite a repository's history so that no commit and no commit message describes the
-# maintainer's machine (linux-hello AGENTS.md, invariant 8). For a repository that is about to be
+# maintainer's machine (eggkeep AGENTS.md, invariant 8). For a repository that is about to be
 # made public, or one where such a detail slipped in. Any maintainer can run it; each keeps the
 # replacement rules in their own config, because the rules name what they hide.
 #
-#   make history-clean REPO=linux-hello-workstation          rewrite a fresh copy and check it
-#   make history-clean REPO=linux-hello-workstation PUSH=1   ... and force-push it to GitHub
+#   make history-clean REPO=eggkeep-workstation          rewrite a fresh copy and check it
+#   make history-clean REPO=eggkeep-workstation PUSH=1   ... and force-push it to GitHub
 #
 # Needs git-filter-repo (sudo apt install git-filter-repo) and gh.
 #

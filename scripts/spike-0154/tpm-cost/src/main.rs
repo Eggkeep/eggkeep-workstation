@@ -1,4 +1,4 @@
-//! Spike linux-hello#154: what one passkey assertion costs on a TPM, command by command.
+//! Spike eggkeep#154: what one passkey assertion costs on a TPM, command by command.
 //!
 //! The planned `getAssertion` (spike 0119, ADR-0029): the per-user root key R (an RSA 2048 storage key
 //! whose password is the PIN) is loaded under the storage primary; the user's HMAC key H is loaded
@@ -54,7 +54,7 @@ type Res<T> = Result<T, Box<dyn std::error::Error>>;
 
 /// The relying party of the probe's one credential.
 const RP_ID: &str = "webauthn.io";
-/// The assertion budget of linux-hello#210, for comparison only.
+/// The assertion budget of eggkeep#210, for comparison only.
 const BUDGET: Duration = Duration::from_millis(700);
 
 /// Times per step, in the order first seen.

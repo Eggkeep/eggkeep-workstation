@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # The checks are strings run by eval, which shellcheck does not read.
 # shellcheck disable=SC2016,SC2034
-# Spike linux-hello#616 in the desktop VM: can a real Qt Quick window that runs as the system unit
-# linuxhello-prompt@<uid>.service reach the user's Plasma session, with PrivateNetwork=yes, and
+# Spike eggkeep#616 in the desktop VM: can a real Qt Quick window that runs as the system unit
+# eggkeep-prompt@<uid>.service reach the user's Plasma session, with PrivateNetwork=yes, and
 # which unit setting ends it when the session ends? Prints PASS or FAIL per check, and INFO lines
 # with what was observed.
 #
 #   scripts/vm-test-prompt-display.sh [DIR]   screenshots go to DIR (default ./prompt-shots)
 #
-# Needs the desktop VM (scripts/vm-desktop.sh). The unit linux-hello ships is read from $CLONE_DIR
+# Needs the desktop VM (scripts/vm-desktop.sh). The unit eggkeep ships is read from $CLONE_DIR
 # (a main checkout) or $LH_PROMPT_UNIT. It changes only the VM: a unit template, two files
-# under /usr/local/libexec/linuxhello and, while it runs, greetd's configuration. It ends the
+# under /usr/local/libexec/eggkeep and, while it runs, greetd's configuration. It ends the
 # desktop session of the user lh.
 set -euo pipefail
 source "$(dirname "$0")/../common.sh"
@@ -18,30 +18,30 @@ source "$(dirname "$0")/vm-config.sh"
 : "${LH_VM_DIR:=$LH_VM_ROOT/${LH_VM_NAME:-linux-hello-vm}}"
 vm="$(dirname "$0")/vm.sh"
 out="${1:-prompt-shots}"
-unit_file="${LH_PROMPT_UNIT:-${CLONE_DIR:-$(dirname "$0")/../../linux-hello}/security/systemd/linuxhello-prompt@.service}"
+unit_file="${LH_PROMPT_UNIT:-${CLONE_DIR:-$(dirname "$0")/../../eggkeep}/security/systemd/eggkeep-prompt@.service}"
 mkdir -p "$out"
 bash "$vm" status | grep -q '^running' || die "the VM is not running: scripts/vm.sh up"
 
 log "a fresh Plasma session for lh, and the prompt stand-in with its unit"
 bash "$vm" ssh 'bash -s' <<'REMOTE'
 set -euo pipefail
-sudo install -d /usr/local/libexec/linuxhello
-sudo tee /usr/local/libexec/linuxhello/lh-prompt-window.qml >/dev/null <<'QML'
+sudo install -d /usr/local/libexec/eggkeep
+sudo tee /usr/local/libexec/eggkeep/lh-prompt-window.qml >/dev/null <<'QML'
 import QtQuick
 import QtQuick.Window
 Window {
-    visible: true; width: 640; height: 240; color: "#203040"; title: "Linux Hello prompt (spike)"
+    visible: true; width: 640; height: 240; color: "#203040"; title: "Eggkeep prompt (spike)"
     Text { anchors.centerIn: parent; color: "white"; font.pixelSize: 28; text: "Sign in to example.org?" }
 }
 QML
-sudo tee /usr/local/libexec/linuxhello/lh-prompt-window.py >/dev/null <<'PY'
+sudo tee /usr/local/libexec/eggkeep/lh-prompt-window.py >/dev/null <<'PY'
 import os, sys
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 app = QGuiApplication(sys.argv)
 engine = QQmlApplicationEngine()
-engine.load("/usr/local/libexec/linuxhello/lh-prompt-window.qml")
+engine.load("/usr/local/libexec/eggkeep/lh-prompt-window.qml")
 if not engine.rootObjects():
     sys.exit("no window")
 shown = []
@@ -75,10 +75,10 @@ bash "$vm" ssh 'pgrep -u lh -x kwin_wayland' >/dev/null || die "no Plasma sessio
 
 # Writes the unit template with the given [Unit] and [Service] extra lines (\n separated).
 unit() {
-  bash "$vm" ssh "printf '[Unit]\nDescription=Linux Hello prompt spike for user %%%%i\n$1\n[Service]\nUser=%%i\nEnvironment=XDG_RUNTIME_DIR=/run/user/%%i\nEnvironment=QT_QPA_PLATFORM=wayland\nNoNewPrivileges=yes\n$2\nExecStart=/usr/bin/python3 /usr/local/libexec/linuxhello/lh-prompt-window.py\n' | sudo tee /etc/systemd/system/linuxhello-prompt@.service >/dev/null && sudo systemctl daemon-reload"
+  bash "$vm" ssh "printf '[Unit]\nDescription=Eggkeep prompt spike for user %%%%i\n$1\n[Service]\nUser=%%i\nEnvironment=XDG_RUNTIME_DIR=/run/user/%%i\nEnvironment=QT_QPA_PLATFORM=wayland\nNoNewPrivileges=yes\n$2\nExecStart=/usr/bin/python3 /usr/local/libexec/eggkeep/lh-prompt-window.py\n' | sudo tee /etc/systemd/system/eggkeep-prompt@.service >/dev/null && sudo systemctl daemon-reload"
 }
 r() { bash "$vm" ssh "$@"; }
-U='linuxhello-prompt@1000.service'
+U='eggkeep-prompt@1000.service'
 fail=0
 check() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=$((fail + 1)); fi; }
 # Starts the unit, waits, and returns what this run of it logged.
@@ -117,13 +117,13 @@ l=$(run); echo "INFO $(tr '\n' ' ' <<<"$l" | head -c 400)"
 check "with_a_wrong_display_name_no_window_is_drawn" '! grep -q "shown platform" <<<"$l"'
 stop
 
-# The unit that linux-hello ships, with only the program swapped for the stand-in (its profile does
+# The unit that eggkeep ships, with only the program swapped for the stand-in (its profile does
 # not exist yet, so the profile check and AppArmorProfile= are taken out). $1 is "stripped" to drop
 # the unit's two session variables; $2 is the drop-in's extra [Service] lines.
 shipped() {
   if [ "$1" = stripped ]; then grep -vE '^Environment=(XDG_RUNTIME_DIR|QT_QPA_PLATFORM)=' "$unit_file"; else cat "$unit_file"; fi |
-    bash "$vm" ssh "sudo tee /etc/systemd/system/linuxhello-prompt@.service >/dev/null"
-  r "sudo install -d /etc/systemd/system/linuxhello-prompt@.service.d && printf '[Service]\nExecStartPre=\nAppArmorProfile=\nExecStart=\nExecStart=/usr/bin/python3 /usr/local/libexec/linuxhello/lh-prompt-window.py\n$2\n' | sudo tee /etc/systemd/system/linuxhello-prompt@.service.d/spike.conf >/dev/null && sudo systemctl daemon-reload"
+    bash "$vm" ssh "sudo tee /etc/systemd/system/eggkeep-prompt@.service >/dev/null"
+  r "sudo install -d /etc/systemd/system/eggkeep-prompt@.service.d && printf '[Service]\nExecStartPre=\nAppArmorProfile=\nExecStart=\nExecStart=/usr/bin/python3 /usr/local/libexec/eggkeep/lh-prompt-window.py\n$2\n' | sudo tee /etc/systemd/system/eggkeep-prompt@.service.d/spike.conf >/dev/null && sudo systemctl daemon-reload"
 }
 if [[ -f "$unit_file" ]]; then
   log "the shipped unit, with its hardening"
@@ -146,9 +146,9 @@ if [[ -f "$unit_file" ]]; then
   bash "$vm" screenshot "$out/02-shipped-unit.png" >/dev/null
   check "the_shipped_unit_with_those_two_variables_draws_a_window" 'grep -q "shown platform=wayland .*screen=[^(]" <<<"$l"'
   stop
-  r "sudo rm -rf /etc/systemd/system/linuxhello-prompt@.service.d"
+  r "sudo rm -rf /etc/systemd/system/eggkeep-prompt@.service.d"
 else
-  log "no linuxhello-prompt@.service at $unit_file: the shipped unit is not tested (set LH_PROMPT_UNIT)"
+  log "no eggkeep-prompt@.service at $unit_file: the shipped unit is not tested (set LH_PROMPT_UNIT)"
 fi
 
 log "ending with the session: BindsTo and Requisite on the user's runtime directory"
@@ -159,20 +159,20 @@ for variant in binds requisite; do
   # A user with no session and no lingering: does starting the prompt create a runtime directory?
   r 'id lhn >/dev/null 2>&1 || sudo useradd -m -s /usr/sbin/nologin lhn'
   n=$(r 'id -u lhn')
-  r "sudo systemctl start linuxhello-prompt@$n.service" >/dev/null 2>&1 || true
+  r "sudo systemctl start eggkeep-prompt@$n.service" >/dev/null 2>&1 || true
   sleep 3
-  echo "INFO $variant, user without a session: prompt=$(active "linuxhello-prompt@$n.service") runtime-dir=$(active "user-runtime-dir@$n.service")"
+  echo "INFO $variant, user without a session: prompt=$(active "eggkeep-prompt@$n.service") runtime-dir=$(active "user-runtime-dir@$n.service")"
   if [ "$variant" = requisite ]; then
     check "requisite_does_not_create_a_runtime_directory_for_a_user_without_a_session" '[ "$(active user-runtime-dir@$n.service)" != active ]'
   fi
-  r "sudo systemctl stop linuxhello-prompt@$n.service user-runtime-dir@$n.service" >/dev/null 2>&1 || true
+  r "sudo systemctl stop eggkeep-prompt@$n.service user-runtime-dir@$n.service" >/dev/null 2>&1 || true
 done
 
 # Ends every session of lh from a system unit (the ssh logins of this script are sessions of lh
 # too), and writes what is still active afterwards.
 logout_state() {
   r 'sudo systemctl reset-failed lh-spike-616-logout.service 2>/dev/null; sudo rm -f /run/lh-spike-616.state' >/dev/null || true
-  r 'sudo systemd-run --quiet --collect --unit=lh-spike-616-logout sh -c "systemctl stop greetd; loginctl terminate-user lh; sleep 25; { systemctl is-active linuxhello-prompt@1000.service; systemctl is-active user-runtime-dir@1000.service; } > /run/lh-spike-616.state"' >/dev/null || true
+  r 'sudo systemd-run --quiet --collect --unit=lh-spike-616-logout sh -c "systemctl stop greetd; loginctl terminate-user lh; sleep 25; { systemctl is-active eggkeep-prompt@1000.service; systemctl is-active user-runtime-dir@1000.service; } > /run/lh-spike-616.state"' >/dev/null || true
   sleep 45
   r 'sudo cat /run/lh-spike-616.state | tr "\n" " "'
 }
@@ -189,7 +189,7 @@ for variant in none requisite; do
   stop
   d=""; [ "$variant" = requisite ] && d="$dep"
   unit "$d" "ExecStartPre=\nPrivateNetwork=yes"
-  r "sudo sed -i 's|^ExecStart=.*|ExecStart=/usr/bin/sleep 600|' /etc/systemd/system/linuxhello-prompt@.service && sudo systemctl daemon-reload && sudo systemctl reset-failed; sudo systemctl start $U"
+  r "sudo sed -i 's|^ExecStart=.*|ExecStart=/usr/bin/sleep 600|' /etc/systemd/system/eggkeep-prompt@.service && sudo systemctl daemon-reload && sudo systemctl reset-failed; sudo systemctl start $U"
   echo "INFO sleep, $variant, before logout: $(active $U)"
   state=$(logout_state)
   echo "INFO sleep, $variant, after logout (prompt, runtime dir): $state"
@@ -202,6 +202,6 @@ for variant in none requisite; do
 done
 
 log "put the VM back"
-r "sudo systemctl stop $U 2>/dev/null; sudo rm -f /etc/systemd/system/linuxhello-prompt@.service /usr/local/libexec/linuxhello/lh-prompt-window.* /run/lh-spike-616.state; sudo userdel -r lhn 2>/dev/null; sudo mv /etc/greetd/config.toml.lh-spike-616 /etc/greetd/config.toml; sudo systemctl daemon-reload" || true
+r "sudo systemctl stop $U 2>/dev/null; sudo rm -f /etc/systemd/system/eggkeep-prompt@.service /usr/local/libexec/eggkeep/lh-prompt-window.* /run/lh-spike-616.state; sudo userdel -r lhn 2>/dev/null; sudo mv /etc/greetd/config.toml.lh-spike-616 /etc/greetd/config.toml; sudo systemctl daemon-reload" || true
 [ "$fail" -eq 0 ] && echo "ALL PASSED" || echo "$fail FAILED"
 exit "$fail"

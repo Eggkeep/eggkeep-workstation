@@ -1,4 +1,4 @@
-// Test fixture for scripts/vm-test-uhid.sh (linux-hello#121): a minimal stand-in for the uhid helper,
+// Test fixture for scripts/vm-test-uhid.sh (eggkeep#121): a minimal stand-in for the uhid helper,
 // and for a compromised one. Not product code. Standard library only; build static with
 //   rustc --edition 2021 -O --target x86_64-unknown-linux-musl -o uhid-probe uhid-probe.rs
 //
@@ -65,7 +65,7 @@ fn main() {
     match args.get(1).map(String::as_str) {
         Some("fido") => {
             let mut f = uhid();
-            f.write_all(&create2("Linux Hello probe key", FIDO, 0x1209, 0xF1D0)).expect("create");
+            f.write_all(&create2("Eggkeep probe key", FIDO, 0x1209, 0xF1D0)).expect("create");
             println!("created fido");
             std::thread::sleep(Duration::from_secs(secs(2)));
         }
@@ -74,7 +74,7 @@ fn main() {
         Some("owned") => {
             let uid = args.get(2).map(String::as_str).unwrap_or("0");
             let mut f = uhid();
-            let e = with_uniq(create2("Linux Hello probe key", FIDO, 0x1209, 0xF1D0), &format!("linuxhello-uid-{uid}"));
+            let e = with_uniq(create2("Eggkeep probe key", FIDO, 0x1209, 0xF1D0), &format!("eggkeep-uid-{uid}"));
             f.write_all(&e).expect("create");
             println!("created fido for uid {uid}");
             std::thread::sleep(Duration::from_secs(secs(3)));
@@ -88,7 +88,7 @@ fn main() {
         }
         Some("swap") => {
             let mut f = uhid();
-            f.write_all(&create2("Linux Hello probe key", FIDO, 0x1209, 0xF1D0)).expect("create");
+            f.write_all(&create2("Eggkeep probe key", FIDO, 0x1209, 0xF1D0)).expect("create");
             let second = f.write_all(&create2("Probe keyboard", KEYBOARD, 0x1234, 0x5678));
             println!("second create while the first is alive: {}", if second.is_err() { "refused" } else { "allowed" });
             f.write_all(&UHID_DESTROY.to_le_bytes()).expect("destroy");

@@ -2,13 +2,13 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
-import io.github.LinuxHello.AgentLink
+import io.github.Eggkeep.AgentLink
 
 KCM.SimpleKCM {
     AgentLink { id: link; Component.onCompleted: { ping(); console.info("lh-kcm: page loaded") } }
     Kirigami.FormLayout {
         QQC2.Label {
-            Kirigami.FormData.label: "Linux Hello:"
+            Kirigami.FormData.label: "Eggkeep:"
             text: link.reachable ? "The Agent answers" : "The Agent does not answer"
             onTextChanged: () => console.info("lh-kcm: " + text)
         }

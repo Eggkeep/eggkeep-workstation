@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spike linux-hello#119 in the test VM: can a credential key be made unusable for any relying party
+# Spike eggkeep#119 in the test VM: can a credential key be made unusable for any relying party
 # but its own inside the TPM? Option tried: the key's authorisation value is HMAC(H, rpIdHash), where
 # H is an HMAC key under the user's root key R, so the TPM computes the value and the key refuses a
 # request for another relying party (TPM_RC_AUTH_FAIL), with no lockout (noDA). Prints PASS/FAIL per

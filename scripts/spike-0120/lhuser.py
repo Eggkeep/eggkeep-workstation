@@ -6,7 +6,7 @@ import subprocess, sys, time
 mode, pin = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else "")
 def x(*a, stdin=None): return subprocess.run(["xdotool", *a], input=stdin, capture_output=True, text=True)
 while True:
-    r = x("search", "--sync", "--name", "Linux Hello prompt")
+    r = x("search", "--sync", "--name", "Eggkeep prompt")
     time.sleep(0.6)                                   # let the window map and settle
     if mode == "click":
         x("mousemove", "200", "215", "click", "1")    # the Allow button of lh-prompt-stub (window at +100+100)

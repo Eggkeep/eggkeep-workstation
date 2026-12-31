@@ -14,13 +14,13 @@ LH_RULES="Edit only the files you were given. Follow AGENTS.md (read-only). No u
 
 lh_implement_prompt() {
   printf '%s\n\n%s\n' \
-    "You are the implementer for Linux Hello. Implement exactly this brief. Write the brief's tests first, then the code. $LH_RULES" \
+    "You are the implementer for Eggkeep. Implement exactly this brief. Write the brief's tests first, then the code. $LH_RULES" \
     "$1"
 }
 
 lh_repair_prompt() {
   printf '%s\n\n%s\n\n%s\n%s\n' \
-    "You are the implementer for Linux Hello, implementing the brief below. Your earlier edits are already in the files; the gates then failed. Fix the cause so the brief is met, including every test it names. Do not weaken tests, lints or checks. $LH_RULES" \
+    "You are the implementer for Eggkeep, implementing the brief below. Your earlier edits are already in the files; the gates then failed. Fix the cause so the brief is met, including every test it names. Do not weaken tests, lints or checks. $LH_RULES" \
     "$1" \
     "Gate output (last 80 lines):" \
     "$(printf '%s\n' "$2" | tail -80 | cut -c1-300 | tail -c 12000)"

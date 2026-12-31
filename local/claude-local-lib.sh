@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Shared by claude-local-cpu.sh and claude-local-gpu.sh. Source it, do not run it.
-# Workstation-only: lives in linux-hello-workstation, never in the public repo.
+# Workstation-only: lives in eggkeep-workstation, never in the public repo.
 #
 # claude_local_run [claude args...]  starts Claude Code against a local Ollama model
 # through Ollama's Anthropic-compatible API. Every model slot (main, Opus, Sonnet,
