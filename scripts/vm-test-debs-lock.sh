@@ -175,7 +175,17 @@ os.write(fd, b"246810\n")
 until("successfully authenticated", 15)
 print(said.replace("\r", ""))
 PY
-r "timeout 60 python3 /tmp/reader-away.py '$too_hot'" > "$out/reader-away.txt" 2>&1 || true
+# A shell over SSH gets no finger as the lock screen (linux-hello#929), so the question comes from a program of
+# lh's own service manager, as Plasma's lock screen does, while logind has lh's session at the screen as locked.
+# Only the mark is set: a real lock screen would hold the reader itself.
+locked_hint() {
+  r "s=\$(loginctl show-seat seat0 -p ActiveSession --value); p=\$(busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager GetSession s \$s | cut -d'\"' -f2); busctl call org.freedesktop.login1 \$p org.freedesktop.login1.Session SetLockedHint b $1" || true
+}
+r "timeout 60 python3 /tmp/reader-away.py '$too_hot'" > "$out/over-ssh.txt" 2>&1 || true
+check "a_shell_over_ssh_gets_no_finger_as_the_lock_screen" 'grep -q "Type your PIN" "$out/over-ssh.txt" && ! grep -q "fingerprint sensor" <(tail -n +2 "$out/over-ssh.txt")'
+locked_hint true
+r "XDG_RUNTIME_DIR=/run/user/1000 timeout 60 systemd-run --user --quiet --wait --pipe python3 /tmp/reader-away.py '$too_hot'" > "$out/reader-away.txt" 2>&1 || true
+locked_hint false
 sed 's/^/INFO /' "$out/reader-away.txt"
 check "a_reader_that_goes_away_is_said_once" '[[ "$(grep -c "The fingerprint sensor is not available now. Use your PIN." "$out/reader-away.txt")" == 1 ]]'
 check "the_pin_is_taken_after_that" 'grep -q "successfully authenticated" "$out/reader-away.txt"'
