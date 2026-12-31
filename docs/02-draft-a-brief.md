@@ -31,7 +31,7 @@ Claude here is **your own Claude login** (`claude -p`), the only place the works
 
    `make draft-brief` unloads the other models to make room, but it refuses to unload one that an interactive session is using ("interactive session" in the error). Close that session first.
 
-2. The `linux-hello` clone is on `main`:
+2. The `eggkeep` clone is on `main`:
 
    ```sh
    git -C ~/projects/LinuxHello/linux-hello branch --show-current     # should print: main
@@ -47,7 +47,7 @@ Claude here is **your own Claude login** (`claude -p`), the only place the works
 1. Read the issue yourself first:
 
    ```sh
-   gh issue view <n> --repo LinuxHello/linux-hello
+   gh issue view <n> --repo Eggkeep/eggkeep
    ```
 
    Look for a **Progress** list. If most items are ticked or point at other issues, there may be nothing left to brief (this happened with #131).
@@ -100,7 +100,7 @@ Claude here is **your own Claude login** (`claude -p`), the only place the works
 6. Post it yourself:
 
    ```sh
-   gh issue comment <n> --repo LinuxHello/linux-hello --body-file ~/.cache/linux-hello-drafts/brief-<n>.md
+   gh issue comment <n> --repo Eggkeep/eggkeep --body-file ~/.cache/linux-hello-drafts/brief-<n>.md
    ```
 
    The file must start with the line `## Implementation brief`. The implementer uses the **last** comment (or the issue body) that has that heading.

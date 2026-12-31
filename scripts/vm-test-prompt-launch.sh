@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Follow-up of spike linux-hello#177 in the test VM: can the Agent, which is not root, get the presence
+# Follow-up of spike eggkeep#177 in the test VM: can the Agent, which is not root, get the presence
 # prompt into the user's session in a way that a same-user impostor cannot copy? The idea tested: a
-# system unit template linuxhello-prompt@<uid>.service that runs the prompt as that user, started
+# system unit template eggkeep-prompt@<uid>.service that runs the prompt as that user, started
 # by the Agent through systemd and a narrow polkit rule. The prompt then sits in a system cgroup
 # that the user cannot write to. Prints PASS/FAIL per check; a check named *_is_possible documents
 # something the idea does not stop.
@@ -18,8 +18,8 @@ bash "$vm" ssh 'sudo -H bash -s' <<'REMOTE'
 set +e
 fail=0
 check() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=$((fail + 1)); fi; }
-D=/tmp/lh-spike177b; PROMPT=/usr/local/libexec/linuxhello/lh-prompt-spike
-mkdir -p $D /usr/local/libexec/linuxhello; chmod 1777 $D
+D=/tmp/lh-spike177b; PROMPT=/usr/local/libexec/eggkeep/lh-prompt-spike
+mkdir -p $D /usr/local/libexec/eggkeep; chmod 1777 $D
 id lhb >/dev/null 2>&1 || useradd -m -s /usr/sbin/nologin lhb
 id lhagent >/dev/null 2>&1 || useradd -r -M -s /usr/sbin/nologin lhagent
 loginctl enable-linger lhb
@@ -44,7 +44,7 @@ while True:
         who = c.recv(64).decode().strip()
         log.write(json.dumps(dict(who=who, uid=uid, label=label, cgroup=cg,
                                   label_ok=label.startswith("lh-prompt-spike"),
-                                  cgroup_ok=cg == f"/system.slice/system-linuxhello\\x2dprompt.slice/linuxhello-prompt@{uid}.service")) + "\n")
+                                  cgroup_ok=cg == f"/system.slice/system-eggkeep\\x2dprompt.slice/eggkeep-prompt@{uid}.service")) + "\n")
         c.sendall(b"ok\n")
     except Exception as e:
         log.write(json.dumps(dict(error=str(e))) + "\n")
@@ -91,10 +91,10 @@ PY
 cat > /etc/apparmor.d/lh-prompt-spike <<'PROFILE'
 abi <abi/4.0>,
 include <tunables/global>
-profile lh-prompt-spike /usr/local/libexec/linuxhello/lh-prompt-spike flags=(attach_disconnected) {
+profile lh-prompt-spike /usr/local/libexec/eggkeep/lh-prompt-spike flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/python>
-  /usr/local/libexec/linuxhello/lh-prompt-spike mr,
+  /usr/local/libexec/eggkeep/lh-prompt-spike mr,
   /usr/bin/python3* mr,
   /tmp/lh-spike177b/** rw,
   /run/user/*/* rw,
@@ -106,9 +106,9 @@ PROFILE
 apparmor_parser -r /etc/apparmor.d/lh-prompt-spike
 
 # The unit template: one prompt per user, run as that user, outside the user's own systemd.
-cat > /etc/systemd/system/linuxhello-prompt@.service <<UNIT
+cat > /etc/systemd/system/eggkeep-prompt@.service <<UNIT
 [Unit]
-Description=Linux Hello presence prompt for user %i (spike)
+Description=Eggkeep presence prompt for user %i (spike)
 [Service]
 User=%i
 Environment=XDG_RUNTIME_DIR=/run/user/%i
@@ -118,11 +118,11 @@ NoNewPrivileges=yes
 PrivateNetwork=yes
 UNIT
 # The narrow polkit rule: the Agent's user may start and stop this template, for an ordinary user (a number of 1000 or more), and nothing else.
-cat > /etc/polkit-1/rules.d/60-linuxhello-prompt-spike.rules <<'RULE'
+cat > /etc/polkit-1/rules.d/60-eggkeep-prompt-spike.rules <<'RULE'
 polkit.addRule(function(action, subject) {
   if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "lhagent") {
     var unit = action.lookup("unit"), verb = action.lookup("verb");
-    if (/^linuxhello-prompt@[1-9][0-9]{3,}\.service$/.test(unit) && (verb == "start" || verb == "stop")) {
+    if (/^eggkeep-prompt@[1-9][0-9]{3,}\.service$/.test(unit) && (verb == "start" || verb == "stop")) {
       return polkit.Result.YES;
     }
   }
@@ -140,8 +140,8 @@ as_agent() { sudo -u lhagent "$@"; }
 export SYSTEMD_PAGER=
 
 # 1. The Agent's user starts the prompt for one user, through systemd, with no root.
-as_agent systemctl start linuxhello-prompt@$UB.service > $D/start.out 2>&1
-check "the_agents_user_can_start_the_prompt_unit_for_a_user" '[ "$(systemctl is-active linuxhello-prompt@$UB.service)" = active ]'
+as_agent systemctl start eggkeep-prompt@$UB.service > $D/start.out 2>&1
+check "the_agents_user_can_start_the_prompt_unit_for_a_user" '[ "$(systemctl is-active eggkeep-prompt@$UB.service)" = active ]'
 sleep 2
 echo "INFO prompt: $(last)"
 check "the_prompt_runs_as_the_user_with_the_label_and_a_system_cgroup" '[ "$(field uid)" = $UB ] && [ "$(field label_ok)" = True ] && [ "$(field cgroup_ok)" = True ]'
@@ -151,16 +151,16 @@ check "the_prompt_reaches_the_users_display_socket_from_a_system_unit" 'grep -q 
 # 2. The Agent's user may do nothing else.
 as_agent systemctl restart ssh.service > $D/other.out 2>&1
 check "the_agents_user_cannot_restart_another_unit" 'grep -qi "authentication\|denied\|not authorized\|interactive" $D/other.out'
-as_agent systemctl start linuxhello-prompt@0.service > $D/root.out 2>&1
-echo "INFO start for uid 0: $(head -c 200 $D/root.out | tr '\n' ' ') active=$(systemctl is-active linuxhello-prompt@0.service)"
-check "the_rule_does_not_let_the_agent_start_a_prompt_for_root" '[ "$(systemctl is-active linuxhello-prompt@0.service)" != active ]'
-systemctl stop linuxhello-prompt@0.service
+as_agent systemctl start eggkeep-prompt@0.service > $D/root.out 2>&1
+echo "INFO start for uid 0: $(head -c 200 $D/root.out | tr '\n' ' ') active=$(systemctl is-active eggkeep-prompt@0.service)"
+check "the_rule_does_not_let_the_agent_start_a_prompt_for_root" '[ "$(systemctl is-active eggkeep-prompt@0.service)" != active ]'
+systemctl stop eggkeep-prompt@0.service
 
 # 3. The user cannot start or stop the prompt, and cannot move into its cgroup.
-sudo -u lhb systemctl start linuxhello-prompt@$UB.service > $D/user-start.out 2>&1
-sudo -u lhb systemctl stop linuxhello-prompt@$UB.service > $D/user-stop.out 2>&1
-check "the_user_cannot_stop_the_prompt_unit_through_systemd" '[ "$(systemctl is-active linuxhello-prompt@$UB.service)" = active ]'
-CG="/sys/fs/cgroup/system.slice/system-linuxhello\\x2dprompt.slice/linuxhello-prompt@$UB.service"
+sudo -u lhb systemctl start eggkeep-prompt@$UB.service > $D/user-start.out 2>&1
+sudo -u lhb systemctl stop eggkeep-prompt@$UB.service > $D/user-stop.out 2>&1
+check "the_user_cannot_stop_the_prompt_unit_through_systemd" '[ "$(systemctl is-active eggkeep-prompt@$UB.service)" = active ]'
+CG="/sys/fs/cgroup/system.slice/system-eggkeep\\x2dprompt.slice/eggkeep-prompt@$UB.service"
 echo "INFO system cgroup: $(stat -c '%U:%G %a' $CG/cgroup.procs)"
 sudo -u lhb python3 $D/client.py moved-from-session $CG/cgroup.procs > $D/move1.out 2>&1
 echo "INFO from a login session: $(head -1 $D/move1.out)"
@@ -178,15 +178,15 @@ systemd-run --quiet --user -M lhb@.host --unit=lh-prompt-lookalike --wait --prop
 check "a_unit_in_the_users_manager_with_the_prompts_name_and_label_fails_the_system_cgroup_check" '[ "$(field who)" = lookalike ] && [ "$(field cgroup_ok)" = False ]'
 
 # 5. What the user can still do to its own prompt.
-PID=$(systemctl show -p MainPID --value linuxhello-prompt@$UB.service)
+PID=$(systemctl show -p MainPID --value eggkeep-prompt@$UB.service)
 sudo -u lhb kill -0 $PID > $D/kill.out 2>&1
 check "the_user_can_signal_its_own_prompt_so_it_can_end_it_is_possible" '[ ! -s $D/kill.out ]'
 sudo -u lhb python3 -c "open('/proc/$PID/mem','rb')" > $D/mem.out 2>&1
 check "the_user_cannot_open_the_prompts_memory" 'grep -q "Permission denied" $D/mem.out'
-systemctl stop linuxhello-prompt@$UB.service
+systemctl stop eggkeep-prompt@$UB.service
 
 pkill -f "$D/server.py"; pkill -f "$D/display.py"
-rm -f /etc/polkit-1/rules.d/60-linuxhello-prompt-spike.rules /etc/systemd/system/linuxhello-prompt@.service
+rm -f /etc/polkit-1/rules.d/60-eggkeep-prompt-spike.rules /etc/systemd/system/eggkeep-prompt@.service
 systemctl daemon-reload; systemctl restart polkit
 [ "$fail" -eq 0 ] && echo "ALL PASSED" || echo "$fail FAILED"
 exit "$fail"

@@ -13,10 +13,10 @@ Every task is a `make` target; `make help` lists them. This page says **when** t
 | Refresh the Roadmap board | `make board` | The board only |
 | See which open issues wait for which | `make map` | `docs/dependency-map.md` (a Mermaid diagram that GitHub draws) |
 | Answer a decision | `make decisions`, open the issue, reply with one letter | One slide per decision, recommendation first (ADR-0031). The Lead acts on two-way doors at once; a reply with another letter reverses it |
-| Merge routine pull requests | `make merge-ready` (another repository: `REPO=linux-hello-architecture`) | Lists every green class A pull request (lockfiles, docs), then certifies and merges them all with one `yes` |
+| Merge routine pull requests | `make merge-ready` (another repository: `REPO=eggkeep-architecture`) | Lists every green class A pull request (lockfiles, docs), then certifies and merges them all with one `yes` |
 | Set main's merge rules (once) | `make merge-rules` (preview: `DRY_RUN=1`) | All three repositories: squash merges only, signed commits required on main and on pull requests to it (ADR-0031 decision 8). Idempotent |
-| Certify what the Lead merged, after my review | `make certify` (another repository: `REPO=linux-hello-architecture`) | Lists the commits on `main` since the last `dco-certified-*` tag without a `Signed-off-by:`, then pushes one signed tag with your sign-off (ADR-0032). No prompt: running it is the certification. A release needs it |
-| Certify and merge a pull request I reviewed | `make merge PR=<n>` (another repository: `make merge PR=<n> REPO=linux-hello-architecture`) | Squash-merges with your `Signed-off-by:` at the end of the commit message; refuses a draft, a fork, or anything not CLEAN. Class B: read the acceptance table; class C: review the change |
+| Certify what the Lead merged, after my review | `make certify` (another repository: `REPO=eggkeep-architecture`) | Lists the commits on `main` since the last `dco-certified-*` tag without a `Signed-off-by:`, then pushes one signed tag with your sign-off (ADR-0032). No prompt: running it is the certification. A release needs it |
+| Certify and merge a pull request I reviewed | `make merge PR=<n>` (another repository: `make merge PR=<n> REPO=eggkeep-architecture`) | Squash-merges with your `Signed-off-by:` at the end of the commit message; refuses a draft, a fork, or anything not CLEAN. Class B: read the acceptance table; class C: review the change |
 | Certify a pull request opened before ADR-0031 | `make signoff PR=<n>`, then merge on GitHub | Rewrites the PR branch with your sign-off |
 | Code with Claude locally, unbilled | `make claude-gpu` (fast) or `make claude-cpu` (128k window, slow) | No |
 | Run the implementer on one issue | `make implement ISSUE=<n>` (`HARNESS=claude` for Claude Code) | Branch, draft PR, labels |
@@ -26,11 +26,11 @@ Every task is a `make` target; `make help` lists them. This page says **when** t
 | See or free the GPU | `make models`, `make models-unload` | Unloads models |
 | Run one unattended tick by hand | `make implement-next` | As above, for the next ready issue |
 | Throw away local changes in the clone | `make reset` | Clone only; rescues uncommitted work first |
-| Measure how long a passkey sign-in takes on a real computer (linux-hello#210) | `make sign-in-time HARDWARE=yes` in a terminal of its Plasma session, with Linux Hello installed and a PIN set. Needs `python3-fido2` and `python3-gi` | Makes one passkey for `example.org` in that computer's TPM and signs with it ten times; you type the PIN each time. Delete the passkey afterwards in System Settings |
-| Measure how long a finger takes to open the lock screen of a real computer (linux-hello#208) | `make unlock-time` in a terminal of its Plasma session, with Linux Hello installed and a finger enrolled | Locks the screen five times; each time you press Enter and touch the reader. Changes nothing |
+| Measure how long a passkey sign-in takes on a real computer (eggkeep#210) | `make sign-in-time HARDWARE=yes` in a terminal of its Plasma session, with Eggkeep installed and a PIN set. Needs `python3-fido2` and `python3-gi` | Makes one passkey for `example.org` in that computer's TPM and signs with it ten times; you type the PIN each time. Delete the passkey afterwards in System Settings |
+| Measure how long a finger takes to open the lock screen of a real computer (eggkeep#208) | `make unlock-time` in a terminal of its Plasma session, with Eggkeep installed and a finger enrolled | Locks the screen five times; each time you press Enter and touch the reader. Changes nothing |
 | Check this tooling | `make test` | No |
 
-`make next`, `make backlog` and `make board` read the order from `scripts/backlog/backlog.sh` in your clone of `linux-hello` (`CLONE_DIR`, default `~/projects/LinuxHello/linux-hello`), so they agree with `make next` in that repository and with the unattended loop. Pull `main` there first.
+`make next`, `make backlog` and `make board` read the order from `scripts/backlog/backlog.sh` in your clone of `eggkeep` (`CLONE_DIR`, default `~/projects/LinuxHello/linux-hello`), so they agree with `make next` in that repository and with the unattended loop. Pull `main` there first.
 
 ## The daily loop (maintainer)
 
@@ -81,7 +81,7 @@ On the board, rename the default view and add two more:
 | **Backlog** | Table | Lane | Order ↑ | (none) |
 | **By milestone** | Table | Milestone | Order ↑ | (none) |
 
-In the board's *Workflows*, turn on **Auto-add to project** for `LinuxHello/linux-hello`, filter `is:issue is:open`.
+In the board's *Workflows*, turn on **Auto-add to project** for `Eggkeep/eggkeep`, filter `is:issue is:open`.
 
 ### Keeping it current
 
@@ -111,7 +111,7 @@ One tick of `local/lh-implement-next.sh`:
    sudo loginctl enable-linger lh-implementer
    ```
 
-2. As that user: clone this repository and `LinuxHello/linux-hello`, set a git identity, and log `gh` in with a fine-grained token limited to `LinuxHello/linux-hello`: contents, pull requests and issues read and write, nothing else. You create the token; no agent sees it.
+2. As that user: clone this repository and `Eggkeep/eggkeep`, set a git identity, and log `gh` in with a fine-grained token limited to `Eggkeep/eggkeep`: contents, pull requests and issues read and write, nothing else. You create the token; no agent sees it.
 3. Install Aider (`local/install-aider.sh`) and/or Claude Code, cargo, `cargo-deny`, jq and curl for that user.
 4. As that user, run `make implementer-env` in this checkout. It creates `~/.config/linux-hello/implementer.env` (mode 600) from `local/implementer.env.example` with this checkout, the clone and the default model filled in, and never overwrites an existing file; `make all` runs it too. Check the values, in particular `OLLAMA_MODEL`.
 5. Install and start the timer:
@@ -145,7 +145,7 @@ These created the organisation and the monorepo in November 2026. They are idemp
 | :-- | :-- |
 | `preflight` | Nothing: read-only checks, fails closed |
 | `org` | Org description, base permission read, members cannot create or fork repos, web commit sign-off, Actions allow-list, read-only workflow token |
-| `repo` | Creates `LinuxHello/linux-hello` (public), squash-only, secret scanning and push protection, Dependabot, private vulnerability reporting |
+| `repo` | Creates `Eggkeep/eggkeep` (public), squash-only, secret scanning and push protection, Dependabot, private vulnerability reporting |
 | `seed` | First signed-off commit of the template and sanitised architecture docs; skips if `main` exists |
 | `protect` | Ruleset on `main`, labels, milestone M0 |
 | `labels` | Every label, including `priority:*` and `status:blocked` |

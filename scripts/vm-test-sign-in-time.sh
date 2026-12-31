@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The checks are strings run by eval, which shellcheck does not read.
 # shellcheck disable=SC2016,SC2034,SC2329
-# Runs scripts/sign-in-time.py (linux-hello#210) in the desktop VM, where this script types the PIN in
+# Runs scripts/sign-in-time.py (eggkeep#210) in the desktop VM, where this script types the PIN in
 # place of a person. It proves that the program works before anyone runs it on a real computer. The
 # figures are those of a software TPM and say nothing about the 700 ms budget. Prints PASS or FAIL.
 #
@@ -16,9 +16,9 @@ source "$(dirname "$0")/vm-config.sh"
 : "${LH_VM_DIR:=$LH_VM_ROOT/${LH_VM_NAME:-linux-hello-vm}}"
 vm="$(dirname "$0")/vm.sh"
 scripts="$(cd "$(dirname "$0")" && pwd)"
-tree="${LH_TREE:-${CLONE_DIR:-$(dirname "$0")/../../linux-hello}}"
+tree="${LH_TREE:-${CLONE_DIR:-$(dirname "$0")/../../eggkeep}}"
 bash "$vm" status | grep -q '^running' || die "the VM is not running: scripts/vm.sh up"
-[[ -f "$tree/security/apparmor/linuxhello-prompt" ]] || die "$tree has no prompt profile: set LH_TREE"
+[[ -f "$tree/security/apparmor/eggkeep-prompt" ]] || die "$tree has no prompt profile: set LH_TREE"
 r() { bash "$vm" ssh "$@"; }
 source "$(dirname "$0")/vm-build.sh"
 fail=0
@@ -31,7 +31,7 @@ passkey_install
 r 'python3 -c "import gi" 2>/dev/null || sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -q python3-gi >/dev/null'
 passkey_session
 passkey_wake
-r 'printf "246810\n246810\n" | linuxhello-ctl pin set' | grep -q "Done" || die "no PIN could be set"
+r 'printf "246810\n246810\n" | eggkeep-ctl pin set' | grep -q "Done" || die "no PIN could be set"
 
 # Runs the program for $1 sign-ins and types the keys that follow into each window it asks for.
 timed() {

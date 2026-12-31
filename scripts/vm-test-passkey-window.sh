@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The checks are strings run by eval, which shellcheck does not read.
 # shellcheck disable=SC2016,SC2034,SC2329
-# linux-hello#649 in the desktop VM: the whole path of a passkey. A CTAP2 client of the person asks the
+# eggkeep#649 in the desktop VM: the whole path of a passkey. A CTAP2 client of the person asks the
 # virtual security key, the real Agent opens the real prompt window, the PIN is typed into it, and the
 # TPM provider signs with the VM's software TPM. Everything runs as its unit under its AppArmor
 # profile in enforce mode. Prints PASS or FAIL per check.
@@ -11,12 +11,12 @@
 #
 # Run it directly: `make` points at the VM without a desktop. It needs a desktop VM
 # (scripts/vm-desktop.sh), Ubuntu 24.04 or 26.04. The programs are built here, or in the VM when that
-# runs another release (scripts/vm-build.sh). $LH_TREE is the linux-hello tree to test (default:
+# runs another release (scripts/vm-build.sh). $LH_TREE is the eggkeep tree to test (default:
 # $CLONE_DIR). It changes only the VM: it installs python3-fido2 and keepassxc from the Ubuntu archive, installs
-# Linux Hello, sets a PIN for lh, and removes the PIN, the passkeys and the window again. The client is
+# Eggkeep, sets a PIN for lh, and removes the PIN, the passkeys and the window again. The client is
 # python-fido2, not a browser.
 #
-# The last part is linux-hello#664: a program of the same person sends the window keystrokes and clicks
+# The last part is eggkeep#664: a program of the same person sends the window keystrokes and clicks
 # through KWin (scripts/vm-forge-input.py). They arrive, so they may refuse a request or send a PIN the
 # program already knows, and nothing else may come of them.
 set -euo pipefail
@@ -26,10 +26,10 @@ source "$(dirname "$0")/vm-config.sh"
 vm="$(dirname "$0")/vm.sh"
 scripts="$(cd "$(dirname "$0")" && pwd)"
 out="${1:-passkey-shots}"
-tree="${LH_TREE:-${CLONE_DIR:-$(dirname "$0")/../../linux-hello}}"
+tree="${LH_TREE:-${CLONE_DIR:-$(dirname "$0")/../../eggkeep}}"
 mkdir -p "$out"
 bash "$vm" status | grep -q '^running' || die "the VM is not running: scripts/vm.sh up"
-[[ -f "$tree/security/apparmor/linuxhello-prompt" ]] || die "$tree has no prompt profile: set LH_TREE"
+[[ -f "$tree/security/apparmor/eggkeep-prompt" ]] || die "$tree has no prompt profile: set LH_TREE"
 r() { bash "$vm" ssh "$@"; }
 source "$(dirname "$0")/vm-build.sh"
 fail=0
@@ -92,7 +92,7 @@ PY
 
 passkey_install
 passkey_session
-U=linuxhello-prompt@1000.service
+U=eggkeep-prompt@1000.service
 since=$(r 'date "+%F %T"')
 passkey_wake
 
@@ -116,10 +116,10 @@ forged() {
 gone() { ! r "systemctl is-active --quiet $U"; }
 
 log "before a PIN is set"
-check "every_unit_runs" 'r systemctl is-active linuxhello-agent linuxhello-ctap linuxhello-tpm-provider'
+check "every_unit_runs" 'r systemctl is-active eggkeep-agent eggkeep-ctap eggkeep-tpm-provider'
 info=$(r 'python3 /tmp/lh649/client.py info'); echo "INFO $info"
 check "without_a_pin_the_key_offers_no_verification" 'grep -q "^info" <<<"$info" && ! grep -q "'"'uv'"': True" <<<"$info"'
-check "a_pin_is_set" 'r "printf \"246810\n246810\n\" | linuxhello-ctl pin set" | grep -q "Done"'
+check "a_pin_is_set" 'r "printf \"246810\n246810\n\" | eggkeep-ctl pin set" | grep -q "Done"'
 
 log "requests through the window"
 info=$(r 'python3 /tmp/lh649/client.py info'); echo "INFO $info"
@@ -134,7 +134,7 @@ ask get 03-wrong-pin 9 9 9 9 9 9 ret
 check "a_wrong_pin_signs_nothing" '[ "$window" = active ] && grep -q "^refused" <<<"$answer"'
 ask get 04-escape esc
 check "escape_signs_nothing" '[ "$window" = active ] && grep -q "^refused" <<<"$answer"'
-# linux-hello#668: the window dies without an answer. The client must hear of it long before the 120 s limit.
+# eggkeep#668: the window dies without an answer. The client must hear of it long before the 120 s limit.
 kill_window() { r "sudo systemctl kill --kill-whom=main --signal=KILL $U"; died=$SECONDS; }
 send=kill_window died=0
 ask get -
@@ -143,7 +143,18 @@ check "a_window_that_dies_refuses_the_request_at_once" '[ "$window" = active ] &
 send=keys
 ask get - 2 4 6 8 1 0 ret
 check "the_next_request_after_that_works" '[ "$window" = active ] && [ "$answer" = "signed uv" ]'
-# linux-hello#735: another program opens a window just after this one, as Chromium does, and the desktop
+# eggkeep#935: the client of the first request goes away and another request follows at once. The second
+# gets a window of its own, which shows its website; the screenshot 14-replaced says two.example.
+r "nohup python3 /tmp/lh649/client.py get >/dev/null 2>&1 & echo \$! > /tmp/lh935-pid"
+r "for _ in \$(seq 30); do systemctl is-active --quiet $U && break; sleep 0.2; done; sleep 1.5"
+first=$(r "systemctl show -P MainPID $U")
+r "kill \$(cat /tmp/lh935-pid)"
+pid_then_keys() { second=$(r "systemctl show -P MainPID $U"); keys "$@"; }
+send=pid_then_keys; ask alice 14-replaced 2 4 6 8 1 0 ret; send=keys
+echo "INFO the window of the first request was process $first, of the second $second"
+check "a_request_right_after_another_gets_a_new_window_and_signs" '[ "$first" != 0 ] && [ "$second" != 0 ] && [ "$first" != "$second" ] && [ "$answer" = "made alice" ]'
+r 'rm -f /tmp/lh935-pid'
+# eggkeep#735: another program opens a window just after this one, as Chromium does, and the desktop
 # gives it the keyboard. The PIN must reach the passkey window all the same.
 with_a_newcomer() {
   r 'export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus; systemd-run --user --quiet --collect --unit=lh735-newcomer -E WAYLAND_DISPLAY=wayland-0 -E QT_QPA_PLATFORM=wayland konsole --nofork; sleep 3; systemctl --user is-active --quiet lh735-newcomer' || return 0
@@ -153,7 +164,7 @@ with_a_newcomer() {
 }
 send=with_a_newcomer; ask get - 2 4 6 8 1 0 ret; send=keys
 check "a_window_that_opens_later_does_not_get_the_pin" '[ "$window" = active ] && [ "$answer" = "signed uv" ]'
-# linux-hello#679: two accounts at one website. The newest, bob, comes first in the list.
+# eggkeep#679: two accounts at one website. The newest, bob, comes first in the list.
 ask alice - 2 4 6 8 1 0 ret; sleep 1
 ask any 07-one-account 2 4 6 8 1 0 ret
 check "one_account_asks_for_no_choice" '[ "$answer" = "signed alice" ]'
@@ -169,31 +180,31 @@ send=pick_and_look; ask any -; send=keys
 ask any - 2 4 6 8 1 0 esc
 check "a_pin_typed_before_the_choice_signs_nothing" 'grep -q "^refused" <<<"$answer"'
 
-log "how long a sign-in takes, without the person's time (linux-hello#210)"
+log "how long a sign-in takes, without the person's time (eggkeep#210)"
 # A software TPM: this finds a regression and says nothing about the 700 ms budget on a hardware TPM.
-# Measured 2026-12-23 with linux-hello#694: a median of 0.75 s on Ubuntu 26.04 and 0.90 s on 24.04. Before it, when the
-# window loaded OpenGL, 1.0 s and 1.15 s; before linux-hello#688, 2.0 s and 2.2 s.
+# Measured 2026-12-23 with eggkeep#694: a median of 0.75 s on Ubuntu 26.04 and 0.90 s on 24.04. Before it, when the
+# window loaded OpenGL, 1.0 s and 1.15 s; before eggkeep#688, 2.0 s and 2.2 s.
 check_time() {
   (cd "$LH_VM_DIR" && python3 "$scripts/vm-passkey-budget.py" 10 "${LH_SIGN_IN_LIMIT_MS:-1100}") > "$work/times"
 }
 check "ten_sign_ins_are_signed_and_stay_within_the_software_tpm_limit" check_time
 sed 's/^/INFO /' "$work/times"
 
-# linux-hello#157: the policy asks for a second passkey, so the window reminds of one and stops nothing.
+# eggkeep#157: the policy asks for a second passkey, so the window reminds of one and stops nothing.
 r 'sudo bash -s' <<'REMOTE'
-install -d -m 755 /etc/linuxhello/policy.d
-printf '[rp_class.two]\nmatch = ["two.example"]\nrequire_second_credential = true\n' > /etc/linuxhello/policy.d/99-lh157.toml
-chmod 644 /etc/linuxhello/policy.d/99-lh157.toml
+install -d -m 755 /etc/eggkeep/policy.d
+printf '[rp_class.two]\nmatch = ["two.example"]\nrequire_second_credential = true\n' > /etc/eggkeep/policy.d/99-lh157.toml
+chmod 644 /etc/eggkeep/policy.d/99-lh157.toml
 REMOTE
 ask alice 10-reminder 2 4 6 8 1 0 ret
 check "with_the_reminder_a_passkey_is_made_as_usual" '[ "$window" = active ] && [ "$answer" = "made alice" ]'
 ask any 11-no-reminder ret shift shift shift shift shift shift shift shift 2 4 6 8 1 0 ret
 check "a_sign_in_there_works_as_usual" 'grep -q "^signed" <<<"$answer"'
-r 'sudo rm -f /etc/linuxhello/policy.d/99-lh157.toml'
-r 'sudo mv /etc/polkit-1/rules.d/51-linuxhello-prompt.rules /tmp/lh649/; sudo systemctl restart polkit; sleep 1'
+r 'sudo rm -f /etc/eggkeep/policy.d/99-lh157.toml'
+r 'sudo mv /etc/polkit-1/rules.d/51-eggkeep-prompt.rules /tmp/lh649/; sudo systemctl restart polkit; sleep 1'
 ask get 05-no-window shift
 check "without_polkits_permission_there_is_no_window_and_no_signature" '[ "$window" != active ] && grep -q "^refused" <<<"$answer"'
-r 'sudo mv /tmp/lh649/51-linuxhello-prompt.rules /etc/polkit-1/rules.d/; sudo systemctl restart polkit'
+r 'sudo mv /tmp/lh649/51-eggkeep-prompt.rules /etc/polkit-1/rules.d/; sudo systemctl restart polkit'
 
 log "keystrokes and clicks sent by another program of the person"
 send=forged
@@ -227,25 +238,25 @@ for route in $routes; do
   check "${route}_forged_keys_arrive_so_a_known_pin_signs" '[ "$window" = active ] && [ "$answer" = "signed uv" ]'
 done
 route=fake
-# The window is in the middle of the screen. The grid leaves out the title bar, so only a click on
+# The window is in the middle of the screen. The grid leaves out the title bar and the line below the button, so only a click on
 # Refuse can end the request, and the refusal proves that the clicks arrive.
-area=$(python3 -c 'import struct,sys; w, h = struct.unpack(">II", open(sys.argv[1], "rb").read(24)[16:]); print(w//2-215, h//2-115, w//2+215, h//2+115, sep=":")' "$out/02-sign-in.png")
+area=$(python3 -c 'import struct,sys; w, h = struct.unpack(">II", open(sys.argv[1], "rb").read(24)[16:]); print(w//2-215, h//2-115, w//2+215, h//2+180, sep=":")' "$out/02-sign-in.png")
 ask get 06-clicks "clicks:$area"
 check "forged_clicks_all_over_the_window_arrive_and_only_refuse" '[ "$window" = active ] && [ "$said" = sent ] && grep -q "^refused" <<<"$answer"'
 send=keys
 
-log "portable passkeys, in the person's KeePassXC file (linux-hello#711)"
+log "portable passkeys, in the person's KeePassXC file (eggkeep#711)"
 r 'sudo bash -s' <<'REMOTE'
-install -d -m 755 /etc/linuxhello /etc/linuxhello/policy.d
-printf '[rp_class.portable]\nmatch = ["example.org", "two.example"]\nprovider = "keepassxc"\n' > /etc/linuxhello/policy.d/90-lh711.toml
-chmod 644 /etc/linuxhello/policy.d/90-lh711.toml
+install -d -m 755 /etc/eggkeep /etc/eggkeep/policy.d
+printf '[rp_class.portable]\nmatch = ["example.org", "two.example"]\nprovider = "keepassxc"\n' > /etc/eggkeep/policy.d/90-lh711.toml
+chmod 644 /etc/eggkeep/policy.d/90-lh711.toml
 REMOTE
-file=.local/share/linuxhello/passkeys.kdbx
-index=/var/lib/linuxhello/users/1000/credentials.toml
+file=.local/share/eggkeep/passkeys.kdbx
+index=/var/lib/eggkeep/users/1000/credentials.toml
 tpms=$(r "sudo sha256sum $index")
 ask make - shift
 check "without_a_passkey_file_nothing_is_made_and_no_window_opens" '[ "$window" != active ] && [ "$answer" = "refused 0x30" ]'
-check "the_person_sets_up_the_file" 'r "printf \"246810\nlong pass phrase\nlong pass phrase\n\" | linuxhello-ctl passkey-file" | grep -q "Done\."'
+check "the_person_sets_up_the_file" 'r "printf \"246810\nlong pass phrase\nlong pass phrase\n\" | eggkeep-ctl passkey-file" | grep -q "Done\."'
 ask make 10-portable 2 4 6 8 1 0 ret
 check "a_portable_passkey_is_made_through_the_window" '[ "$window" = active ] && [ "$answer" = "made uv" ]'
 check "keepassxc_finds_it_in_the_file" 'r "echo long pass phrase | keepassxc-cli ls -q $file" | grep -q "example.org"'
@@ -258,12 +269,12 @@ ask alice - 2 4 6 8 1 0 ret; sleep 2; ask bob - 2 4 6 8 1 0 ret; sleep 2
 ask any 12-portable-choice down ret shift shift shift shift shift shift shift shift 2 4 6 8 1 0 ret
 check "the_older_of_two_portable_accounts_can_be_picked_and_signs" '[ "$window" = active ] && [ "$answer" = "signed alice" ]'
 check "the_list_of_the_tpms_passkeys_is_unchanged" '[ -n "$tpms" ] && [ "$(r "sudo sha256sum $index")" = "$tpms" ]'
-r "sudo journalctl -u linuxhello-kpxc-bridge@1000.service --since '$since' -o cat --no-pager | grep '^linuxhello-kpxc-bridge:' | sort | uniq -c" | sed 's/^/INFO /' || true
+r "sudo journalctl -u eggkeep-kpxc-bridge@1000.service --since '$since' -o cat --no-pager | grep '^eggkeep-kpxc-bridge:' | sort | uniq -c" | sed 's/^/INFO /' || true
 
-denied=$(r "sudo journalctl --since '$since' -o cat --no-pager | grep 'apparmor=\"DENIED\"' | grep linuxhello" || true)
+denied=$(r "sudo journalctl --since '$since' -o cat --no-pager | grep 'apparmor=\"DENIED\"' | grep eggkeep" || true)
 [ -z "$denied" ] || sed -E 's/.*(apparmor="DENIED")/INFO \1/; s/ pid=.* label=/ label=/' <<<"$denied" | sort | uniq -c | head
 check "no_profile_denies_anything" '[ -z "$denied" ]'
-r "sudo journalctl --since '$since' -o cat --no-pager -u linuxhello-agent -u linuxhello-ctap -u $U | tail -15" | sed 's/^/INFO log: /'
+r "sudo journalctl --since '$since' -o cat --no-pager -u eggkeep-agent -u eggkeep-ctap -u $U | tail -15" | sed 's/^/INFO log: /'
 
 log "put the VM back"
 r "rm -f ~/.local/share/applications/lh664-forge.desktop; XDG_RUNTIME_DIR=/run/user/1000 $sycoca >/dev/null 2>&1" || true

@@ -2,13 +2,13 @@
 # The checks are strings run by eval, which shellcheck does not read, so it cannot see their uses.
 # shellcheck disable=SC2016,SC2034
 # Spike 0311 in the desktop VM: a QML greeter (scripts/spike-0311/) under greetd and cage signs a
-# person in with pam_linuxhello and starts Plasma on Wayland or Weston. Each state is run as greetd
+# person in with pam_eggkeep and starts Plasma on Wayland or Weston. Each state is run as greetd
 # would show it to a person, a screenshot of the VM's screen is saved, and the greeter's log
 # (every message greetd passed on, with its kind) is checked. Prints PASS or FAIL per check.
 #
 #   scripts/vm-test-greeter.sh [DIR]   screenshots go to DIR (default ./greeter-shots)
 #
-# Needs the desktop VM (scripts/vm-desktop.sh) with Linux Hello installed for login: run
+# Needs the desktop VM (scripts/vm-desktop.sh) with Eggkeep installed for login: run
 # scripts/vm-test-pam-sudo.sh first (it installs and sets lhpam's PIN 246810), then in the VM
 # scripts/prototype/install.sh --no-build --console. With LH_SPIKE_TPM_CLEAR=yes it also clears
 # the VM's software TPM to show the tpm-cleared condition, and sets lhpam's PIN again afterwards.
@@ -37,9 +37,9 @@ run() {
 set -e
 sudo loginctl terminate-user lhpam 2>/dev/null || true
 sudo systemctl stop greetd 2>/dev/null || true
-sudo rm -f /var/lib/linuxhello/pinlock.toml $logdir/greeter.log
+sudo rm -f /var/lib/eggkeep/pinlock.toml $logdir/greeter.log
 sudo install -d -o _greetd -g root -m 0750 $logdir
-sudo systemctl restart linuxhello-agent
+sudo systemctl restart eggkeep-agent
 $before
 sudo tee /etc/greetd/config.toml >/dev/null <<TOML
 [terminal]
@@ -72,11 +72,11 @@ l=$(greeter_log)
 check "a_wrong_pin_is_an_error_line_and_a_failure" 'grep -q "MSG error .Wrong PIN.." <<<"$l" && grep -q "auth_error" <<<"$l"'
 
 log "the Agent stopped"
-run "" "" "" "sudo systemctl stop linuxhello-agent"
+run "" "" "" "sudo systemctl stop eggkeep-agent"
 sleep 8; bash "$vm" screenshot "$out/04-agent-stopped.png" >/dev/null
 l=$(greeter_log)
-check "a_stopped_agent_is_said_and_the_password_is_asked" 'grep -q "MSG info .Linux Hello is not available. Use your account password.." <<<"$l" && grep -q "MSG secret .Password: ." <<<"$l"'
-bash "$vm" ssh 'sudo systemctl start linuxhello-agent'
+check "a_stopped_agent_is_said_and_the_password_is_asked" 'grep -q "MSG info .Eggkeep is not available. Use your account password.." <<<"$l" && grep -q "MSG secret .Password: ." <<<"$l"'
+bash "$vm" ssh 'sudo systemctl start eggkeep-agent'
 
 log "right PIN, then Weston"
 run 246810 yes Weston ""
@@ -85,11 +85,11 @@ check "another_desktop_starts_from_the_same_greeter" 'bash "$vm" ssh "pgrep -u l
 
 if [[ "${LH_SPIKE_TPM_CLEAR:-}" == yes ]]; then
   log "a TPM that was cleared"
-  run "" "" "" "sudo tpm2_clear -c l; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10; sudo systemctl restart linuxhello-tpm-provider linuxhello-agent; sleep 2"
+  run "" "" "" "sudo tpm2_clear -c l; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10; sudo systemctl restart eggkeep-tpm-provider eggkeep-agent; sleep 2"
   sleep 8; bash "$vm" screenshot "$out/06-tpm-cleared.png" >/dev/null
   l=$(greeter_log)
   check "a_cleared_tpm_is_an_error_line_before_anything_is_typed" 'grep -q "MSG error .The TPM no longer holds the key" <<<"$l"'
-  bash "$vm" ssh 'sudo systemctl stop greetd; U=$(id -u lhpam); sudo systemctl stop linuxhello-agent; sudo rm -rf /var/lib/linuxhello/users/$U; sudo systemctl start linuxhello-agent; sleep 2; printf "246810\n246810\n" | sudo -u lhpam linuxhello-ctl pin set >/dev/null'
+  bash "$vm" ssh 'sudo systemctl stop greetd; U=$(id -u lhpam); sudo systemctl stop eggkeep-agent; sudo rm -rf /var/lib/eggkeep/users/$U; sudo systemctl start eggkeep-agent; sleep 2; printf "246810\n246810\n" | sudo -u lhpam eggkeep-ctl pin set >/dev/null'
 fi
 
 bash "$vm" ssh 'sudo loginctl terminate-user lhpam 2>/dev/null; sudo systemctl stop greetd' || true

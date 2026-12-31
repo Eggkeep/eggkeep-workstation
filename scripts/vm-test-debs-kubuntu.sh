@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The checks are strings run by eval, which shellcheck does not read.
 # shellcheck disable=SC2016,SC2034
-# linux-hello#748 in the desktop VM: a computer like Kubuntu, one "apt install" and no other command. The
+# eggkeep#748 in the desktop VM: a computer like Kubuntu, one "apt install" and no other command. The
 # setup wizard opens at the login and sets a PIN; the lock screen opens with the PIN and with the account
 # password, and not with a wrong PIN; sudo takes the PIN; removal puts everything back. Prints PASS or
 # FAIL per check.
@@ -39,7 +39,7 @@ lock() {
 }
 unlocked() { wait_for 20 "! $greeter"; }
 
-if [[ -n "${LH_DEBS:-}" ]]; then r 'rm -rf ~/debs && mkdir ~/debs'; tar -C "$LH_DEBS" -c . | r 'tar -C ~/debs -x'; else debs_into_vm; r 'rm -f ~/debs/linuxhello-greeter_*.deb'; fi
+if [[ -n "${LH_DEBS:-}" ]]; then r 'rm -rf ~/debs && mkdir ~/debs'; tar -C "$LH_DEBS" -c . | r 'tar -C ~/debs -x'; else debs_into_vm; r 'rm -f ~/debs/eggkeep-greeter_*.deb'; fi
 log "a computer like Kubuntu"
 sddm_instead_of_greetd
 pam_before=$(r 'cat /etc/pam.d/* | sha256sum'); files_before=$(r 'ls /etc/pam.d')
@@ -47,7 +47,7 @@ r 'sudo tpm2_dictionarylockout --clear-lockout; sudo tpm2_dictionarylockout --se
 
 log "one apt install"
 check "apt_installs_everything" 'r "$apt install -y ~/debs/*.deb"'
-said=$(r 'linuxhello-pam status; systemctl is-active linuxhello-agent linuxhello-tpm-provider linuxhello-ctap; cat /etc/X11/default-display-manager' || true); sed 's/^/INFO /' <<<"$said"
+said=$(r 'eggkeep-pam status; systemctl is-active eggkeep-agent eggkeep-tpm-provider eggkeep-ctap; cat /etc/X11/default-display-manager' || true); sed 's/^/INFO /' <<<"$said"
 check "sudo_and_the_lock_screen_are_on_and_the_console_is_not" 'grep -qE "^sudo +enabled" <<<"$said" && grep -qE "^unlock +enabled" <<<"$said" && grep -qE "^login +disabled" <<<"$said"'
 check "the_services_run" '[ "$(grep -cx active <<<"$said")" = 3 ]'
 check "sddm_stays_the_login_screen" 'grep -qx /usr/bin/sddm <<<"$said" && ! r "command -v greetd"'
@@ -55,17 +55,17 @@ check "sddm_stays_the_login_screen" 'grep -qx /usr/bin/sddm <<<"$said" && ! r "c
 log "the next login"
 r 's=$(ls /usr/share/wayland-sessions | grep -m1 -E "^plasma(wayland)?\.desktop"); sudo mkdir -p /etc/sddm.conf.d; printf "[Autologin]\nUser=lh\nSession=%s\n" "$s" | sudo tee /etc/sddm.conf.d/lh748.conf >/dev/null'
 restart 1-login
-check "the_setup_wizard_opens" 'wait_for 100 "pgrep -u lh -x linuxhello-setu"'
+check "the_setup_wizard_opens" 'wait_for 100 "pgrep -u lh -x eggkeep-setup"'
 sleep 14; bash "$vm" screenshot "$out/2-wizard.png" >/dev/null
 keys ret; sleep 1; keys 2 4 6 8 1 0 ret 2 4 6 8 1 0 ret; sleep 5; bash "$vm" screenshot "$out/3-pin.png" >/dev/null
-check "it_sets_the_pin" 'r "sudo test -d /var/lib/linuxhello/users/1000"'
+check "it_sets_the_pin" 'r "sudo test -d /var/lib/eggkeep/users/1000"'
 keys ret; sleep 1; keys ret; sleep 2
-check "it_ends" '! r "pgrep -u lh -x linuxhello-setu"'
+check "it_ends" '! r "pgrep -u lh -x eggkeep-setup"'
 
 log "the lock screen"
 lock; bash "$vm" screenshot "$out/4-locked.png" >/dev/null
 check "the_screen_locks" locked
-check "the_lock_screen_asks_linux_hello" 'r "grep -q pam_linuxhello.so /etc/pam.d/kde"'
+check "the_lock_screen_asks_eggkeep" 'r "grep -q pam_eggkeep.so /etc/pam.d/kde"'
 keys 9 9 9 9 9 9 ret; sleep 5; bash "$vm" screenshot "$out/5-wrong-pin.png" >/dev/null
 check "a_wrong_pin_does_not_open_it" locked
 keys 2 4 6 8 1 0 ret
@@ -75,7 +75,7 @@ lock; keys ret; sleep 4; bash "$vm" screenshot "$out/7-password.png" >/dev/null;
 check "enter_and_the_account_password_open_it" unlocked
 
 log "sudo, in a terminal of the session"
-# systemd-run starts the terminal under the user's service manager, as Plasma's menu does (linux-hello#749).
+# systemd-run starts the terminal under the user's service manager, as Plasma's menu does (eggkeep#749).
 # lh may use sudo without a password in the VM; for this check it must not.
 r 'echo "lh ALL=(ALL) ALL" | sudo tee /etc/sudoers.d/zz-lh748 >/dev/null
 export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
@@ -85,7 +85,7 @@ check "sudo_takes_the_pin" 'r "grep -qx 0 /tmp/lh748"'
 r 'printf "1357911\n" | sudo -S rm -f /etc/sudoers.d/zz-lh748 /tmp/lh748' >/dev/null 2>&1 || true
 
 log "removal"
-check "apt_removes_everything" 'r "$apt remove -y linuxhello"'
+check "apt_removes_everything" 'r "$apt remove -y eggkeep"'
 check "every_sign_in_file_is_as_it_was" '[ "$(r "cat /etc/pam.d/* | sha256sum")" = "$pam_before" ] && [ "$(r "ls /etc/pam.d")" = "$files_before" ]'
 lock || true; keys 1 3 5 7 9 1 1 ret
 check "the_lock_screen_still_opens_with_the_account_password" unlocked

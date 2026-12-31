@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Set main's merge rules: squash only, and every commit signed (ADR-0031; linux-hello#539, reversed
+# Set main's merge rules: squash only, and every commit signed (ADR-0031; eggkeep#539, reversed
 # by the maintainer on 2026-12-09: the Lead signs its commits with the maintainer's key).
 # Run by the maintainer with his own gh login; idempotent; prints each change.
 #
 #   merge-rules.sh [--dry-run] [<repo> ...]
 #
-# Repositories default to linux-hello, linux-hello-architecture and linux-hello-workstation in $ORG.
+# Repositories default to eggkeep, eggkeep-architecture and eggkeep-workstation in $ORG.
 # For each one:
 #   1. The repository allows squash merges only.
 #   2. Every active branch ruleset that covers main requires signed commits, which GitHub checks on
@@ -19,7 +19,7 @@ source "$(dirname "$0")/../common.sh"
 dry_run=false
 if [[ "${1:-}" == "--dry-run" ]]; then dry_run=true; shift; fi
 repos=("$@")
-[[ ${#repos[@]} -gt 0 ]] || repos=(linux-hello linux-hello-architecture linux-hello-workstation)
+[[ ${#repos[@]} -gt 0 ]] || repos=(eggkeep eggkeep-architecture eggkeep-workstation)
 
 command -v gh >/dev/null || die "gh not installed"
 command -v jq >/dev/null || die "jq not installed"

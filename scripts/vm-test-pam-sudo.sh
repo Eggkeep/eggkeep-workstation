@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The PAM module in real sudo in the test VM: builds the Agent, the CLI, the TPM provider and the
 # PAM module, copies them with the security files and the prototype installer into the VM, and
-# runs scripts/ci/pam-sudo.sh of the linux-hello repository there (it installs with
+# runs scripts/ci/pam-sudo.sh of the eggkeep repository there (it installs with
 # scripts/prototype/install.sh --no-build and drives sudo -S with a PIN, a wrong PIN, an empty
 # answer and a stopped Agent).
 #
@@ -12,10 +12,10 @@
 #                                              window in the TPM opened by the lock screen's PIN and
 #                                              closed by a lock, a logout and the Agent's start; then
 #                                              it reboots the VM and checks that the boot emptied it
-#                                              (ADR-0029, linux-hello#502)
+#                                              (ADR-0029, eggkeep#502)
 #
-# Both run their attempts in a console login on the VM's tty5, because the module offers Linux Hello
-# to sudo only in a session at the machine and ssh is remote (linux-hello#434).
+# Both run their attempts in a console login on the VM's tty5, because the module offers Eggkeep
+# to sudo only in a session at the machine and ssh is remote (eggkeep#434).
 #
 # The provider and the PAM module link system libraries (TSS2, libpam), so they are built on this
 # machine for the release of the VM, and the VM must run the same release (Ubuntu 26.04: export
@@ -35,21 +35,21 @@ bash "$vm" status | grep -q '^running' || die "the VM is not running: make vm-up
 
 log "building the Agent and the CLI (static), the provider and the PAM module (this release)"
 (cd "$CLONE_DIR" \
-  && cargo build --release --target "$musl" -p linuxhello-agent -p linuxhello-ctl -p linuxhello-face-helper -p linuxhello-kpxc-bridge \
-  && cargo build --release -p linuxhello-tpm-provider -p pam-linuxhello) || die "build failed"
+  && cargo build --release --target "$musl" -p eggkeep-agent -p eggkeep-ctl -p eggkeep-face-helper -p eggkeep-kpxc-bridge \
+  && cargo build --release -p eggkeep-tpm-provider -p pam-eggkeep) || die "build failed"
 
 log "copying the files into the VM"
 # The programs, and the whole directories the installer and the check read: a list of single files went
 # out of date each time the installer needed one more.
 programs=()
-for p in agent ctl face-helper kpxc-bridge; do programs+=("target/$musl/release/linuxhello-$p"); done
-programs+=(target/release/linuxhello-tpm-provider target/release/libpam_linuxhello.so)
-tar -C "$CLONE_DIR" -czh "${programs[@]}" security plasma/autostart scripts/prototype scripts/ci crates/pam-linuxhello/pam.d \
+for p in agent ctl face-helper kpxc-bridge; do programs+=("target/$musl/release/eggkeep-$p"); done
+programs+=(target/release/eggkeep-tpm-provider target/release/libpam_eggkeep.so)
+tar -C "$CLONE_DIR" -czh "${programs[@]}" security plasma/autostart scripts/prototype scripts/ci crates/pam-eggkeep/pam.d \
   | bash "$vm" ssh "rm -rf ~/$t && mkdir ~/$t && tar -C ~/$t -xz"
 
 log "installing and testing in the VM"
 rc=0
-bash "$vm" ssh "cd ~/$t && chmod +x target/$musl/release/* target/release/linuxhello-tpm-provider && LH_CONFINEMENT_INSTALL=yes bash scripts/ci/$check.sh" || rc=$?
+bash "$vm" ssh "cd ~/$t && chmod +x target/$musl/release/* target/release/eggkeep-tpm-provider && EK_CONFINEMENT_INSTALL=yes bash scripts/ci/$check.sh" || rc=$?
 
 # The unlock window must not survive a boot: the TPM empties it at its start-up, without the Agent.
 if [[ $check == unlock-window ]]; then
@@ -59,6 +59,6 @@ if [[ $check == unlock-window ]]; then
   up=
   for _ in $(seq 90); do bash "$vm" ssh true 2>/dev/null && { up=1; break; }; sleep 2; done
   [[ -n "$up" ]] || die "the VM did not come back after the reboot"
-  bash "$vm" ssh "cd ~/$t && LH_CONFINEMENT_INSTALL=yes bash scripts/ci/$check.sh reboot" || rc=$?
+  bash "$vm" ssh "cd ~/$t && EK_CONFINEMENT_INSTALL=yes bash scripts/ci/$check.sh reboot" || rc=$?
 fi
 exit "$rc"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds linux-hello's programs for a desktop test VM, for the checks that show the real prompt window.
+# Builds eggkeep's programs for a desktop test VM, for the checks that show the real prompt window.
 #
 # The window links against Qt, and a program linked against a newer Qt or C library does not start on
 # an older release. So when the VM runs this machine's release, the programs are built here; when it
@@ -7,7 +7,7 @@
 # short) and is built there with the VM's own Qt.
 #
 #   source scripts/vm-build.sh            after $vm and r() are set, as the vm-test-*.sh scripts do
-#   vm_build TREE DEST [CRATE...]         the crates' programs and linuxhello-prompt go to DEST/bin,
+#   vm_build TREE DEST [CRATE...]         the crates' programs and eggkeep-prompt go to DEST/bin,
 #                                         the QML plugin to DEST/qml
 
 # What `cargo` runs, here or in the VM; the working directory is the source tree.
@@ -19,13 +19,13 @@ unset CARGO_TARGET_DIR
 crates=(); for c in "$@"; do crates+=(-p "$c"); done
 [ "$#" -eq 0 ] || cargo build --release -q "${crates[@]}"
 cd plasma
-cargo build --release -q -p linuxhello-prompt
-bash linuxhello-plasma/build-plugin.sh >/dev/null
+cargo build --release -q -p eggkeep-prompt
+bash eggkeep-plasma/build-plugin.sh >/dev/null
 REMOTE
 }
 
 vm_build() {
-  local tree=$1 dest=$2 here there c programs=(plasma/target/release/linuxhello-prompt)
+  local tree=$1 dest=$2 here there c programs=(plasma/target/release/eggkeep-prompt)
   shift 2
   for c in "$@"; do programs+=("target/release/$c"); done
   mkdir -p "$dest/bin"

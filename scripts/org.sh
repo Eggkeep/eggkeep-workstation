@@ -5,7 +5,7 @@ source "$(dirname "$0")/../common.sh"
 
 log "org settings: $ORG"
 gh api -X PATCH "orgs/$ORG" --silent \
-  -f description="Linux Hello: biometric- and PIN-gated passkeys and secrets for the Linux desktop" \
+  -f description="Eggkeep: biometric- and PIN-gated passkeys and secrets for the Linux desktop" \
   -f default_repository_permission=read \
   -F members_can_create_repositories=false \
   -F members_can_create_public_repositories=false \

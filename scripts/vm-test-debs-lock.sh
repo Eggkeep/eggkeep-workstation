@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The checks are strings run by eval, which shellcheck does not read; $apt comes from vm-debs-common.sh.
 # shellcheck disable=SC2016,SC2034,SC2154
-# linux-hello#755 in the desktop VM: the Plasma lock screen with a PIN and a finger, in the ways people use
+# eggkeep#755 in the desktop VM: the Plasma lock screen with a PIN and a finger, in the ways people use
 # it. It wakes with Enter, the PIN is typed after an empty Enter, the finger comes before or after Enter, a
 # wrong PIN is typed first, the screen woke minutes ago. The finger is a virtual one: fprintd is the
 # real service with libfprint's virtual device. Prints PASS or FAIL per check.
@@ -29,7 +29,7 @@ check() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"
 wait_for() { r "for _ in \$(seq $1); do $2 && exit 0; sleep 0.5; done; exit 1"; }
 screen_lock='DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver Lock'
 
-if [[ -n "${LH_DEBS:-}" ]]; then r 'rm -rf ~/debs && mkdir ~/debs'; tar -C "$LH_DEBS" -c . | r 'tar -C ~/debs -x'; else debs_into_vm; r 'rm -f ~/debs/linuxhello-greeter_*.deb'; fi
+if [[ -n "${LH_DEBS:-}" ]]; then r 'rm -rf ~/debs && mkdir ~/debs'; tar -C "$LH_DEBS" -c . | r 'tar -C ~/debs -x'; else debs_into_vm; r 'rm -f ~/debs/eggkeep-greeter_*.deb'; fi
 log "a computer like Kubuntu, with a virtual fingerprint reader"
 sddm_instead_of_greetd
 check "apt_installs_everything" 'r "$apt install -y ~/debs/*.deb fprintd"'
@@ -56,8 +56,8 @@ if len(sys.argv) > 2: send("FINGER 1", 0.05)
 send("SCAN " + sys.argv[1], 0.3)
 PY
 restart 1-login
-check "a_person_sets_a_pin" 'r "printf \"246810\n246810\n\" | linuxhello-ctl pin set"'
-r 'pkill -x linuxhello-setu' || true
+check "a_person_sets_a_pin" 'r "printf \"246810\n246810\n\" | eggkeep-ctl pin set"'
+r 'pkill -x eggkeep-setup' || true
 r '(sudo timeout 40 fprintd-enroll lh > /tmp/enroll.out 2>&1 &) ; sleep 2; for _ in 1 2 3 4 5 6 7; do sudo python3 /usr/local/share/lh750-scan.py index || true; sleep 0.7; done; sleep 1; cat /tmp/enroll.out' || true
 check "a_finger_is_enrolled" 'r "sudo fprintd-list lh | grep -qi finger"'
 
@@ -70,37 +70,37 @@ lock() { r "$screen_lock" >/dev/null; wait_for 40 "$greeter"; sleep 4; }
 touch_reader() { r "sudo timeout 5 python3 /usr/local/share/lh750-scan.py index ${1:-}" || true; }
 touch_wrongly() { r "sudo timeout 5 python3 /usr/local/share/lh750-scan.py other" || true; }
 pin() { keys 2 4 6 8 1 0 ret; }
-# Plasma 6 has a service of its own for the reader, where a finger needs no Enter (linux-hello#789).
+# Plasma 6 has a service of its own for the reader, where a finger needs no Enter (eggkeep#789).
 if r '[ -f /usr/lib/pam.d/kde-fingerprint ]'; then own_service=yes; else own_service=no; fi
 echo "INFO KDE has a service of its own for the reader: $own_service"
 # How long the reader listened the last time, in the Agent's words. Only the attempt for the reader names it:
 # the PIN's own attempt ends after a minute.
-reader_listened() { r 'sudo journalctl -b --no-pager -o cat -t linuxhello-agent | grep "method Fingerprint ended" | tail -n 1'; }
+reader_listened() { r 'sudo journalctl -b --no-pager -o cat -t eggkeep-agent | grep "method Fingerprint ended" | tail -n 1'; }
 # Opens the screen for the next check when the last one left it locked, without a word in its result.
 next_one() { locked || return 0; sleep 34; keys shift; pin; opens || { keys 1 3 5 7 9 1 1 ret; opens; } || r 'pkill -f libexec/kscreenlocker_greet' || true; }
 
 log "after a restart only the PIN"
-# linux-hello#829: SDDM signs lh in by itself here, so nobody typed a PIN since the start.
+# eggkeep#829: SDDM signs lh in by itself here, so nobody typed a PIN since the start.
 r "$apt install -y -q pamtester >/dev/null 2>&1"
 restart 1-restarted
-r 'pkill -x linuxhello-setu' || true
-# Asked of KDE's service, because sudo over SSH, which is how this script reaches the VM, never asks Linux Hello.
+r 'pkill -x eggkeep-setup' || true
+# Asked of KDE's service, because sudo over SSH, which is how this script reaches the VM, never asks Eggkeep.
 r '(sleep 2; echo 246810) | timeout 40 script -qec "pamtester kde lh authenticate" /dev/null 2>&1 | tr -d "\r"' > "$out/after-start.txt" || true
 check "the_sign_in_says_that_the_pin_comes_first_after_a_start" 'grep -q "This computer was started again. Type your PIN once." "$out/after-start.txt"'
 check "and_names_no_finger_as_a_way_in" '! grep -q "touch the fingerprint sensor" "$out/after-start.txt"'
 restart 1-restarted-again
-r 'pkill -x linuxhello-setu' || true
+r 'pkill -x eggkeep-setup' || true
 lock; keys shift; sleep 3; bash "$vm" screenshot "$out/1-pin-first.png" >/dev/null; touch_reader; sleep 1; keys ret
 check "after_a_start_a_finger_does_not_open_it" '! opens'
 sleep 4; pin
 check "after_a_start_the_pin_opens_it" opens
 next_one; lock; keys shift; sleep 2; touch_reader; sleep 1; keys ret
 check "after_the_pin_a_finger_opens_it" opens
-check "the_finger_opens_the_window_for_passkeys_too" 'wait_for 30 "sudo journalctl -b --no-pager -t linuxhello-agent | grep -q \"opening an unlock window succeeded\""'
+check "the_finger_opens_the_window_for_passkeys_too" 'wait_for 30 "sudo journalctl -b --no-pager -t eggkeep-agent | grep -q \"opening an unlock window succeeded\""'
 next_one
 
 if [[ $own_service == yes ]]; then
-  log "a finger without Enter (linux-hello#789)"
+  log "a finger without Enter (eggkeep#789)"
   check "the_installation_uses_both_services" 'r "grep -q context=unlock:pin /etc/pam.d/kde && grep -q context=unlock:sensors /etc/pam.d/kde-fingerprint"'
   lock; keys shift; sleep 3; bash "$vm" screenshot "$out/1-both-services.png" >/dev/null; touch_reader
   check "a_finger_opens_it_without_enter" opens
@@ -141,7 +141,7 @@ check "the_right_pin_opens_it_after_a_wrong_one" opens
 next_one; lock; keys shift; sleep 2; keys ret; sleep 4; keys ret; sleep 2; keys 1 3 5 7 9 1 1 ret
 check "two_empty_enters_and_the_account_password_open_it" opens
 
-log "a reader that goes away while the question is open (linux-hello#767)"
+log "a reader that goes away while the question is open (eggkeep#767)"
 # The virtual reader reports libfprint's error 257 (FP_DEVICE_ERROR_TOO_HOT) under the question, what a real
 # reader does that has listened for minutes. The first check asks KDE's PAM service in a terminal, where the
 # module's lines can be read; the second uses the lock screen.
@@ -175,7 +175,17 @@ os.write(fd, b"246810\n")
 until("successfully authenticated", 15)
 print(said.replace("\r", ""))
 PY
-r "timeout 60 python3 /tmp/reader-away.py '$too_hot'" > "$out/reader-away.txt" 2>&1 || true
+# A shell over SSH gets no finger as the lock screen (eggkeep#929), so the question comes from a program of
+# lh's own service manager, as Plasma's lock screen does, while logind has lh's session at the screen as locked.
+# Only the mark is set: a real lock screen would hold the reader itself.
+locked_hint() {
+  r "s=\$(loginctl show-seat seat0 -p ActiveSession --value); p=\$(busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager GetSession s \$s | cut -d'\"' -f2); busctl call org.freedesktop.login1 \$p org.freedesktop.login1.Session SetLockedHint b $1" || true
+}
+r "timeout 60 python3 /tmp/reader-away.py '$too_hot'" > "$out/over-ssh.txt" 2>&1 || true
+check "a_shell_over_ssh_gets_no_finger_as_the_lock_screen" 'grep -q "Type your PIN" "$out/over-ssh.txt" && ! grep -q "fingerprint sensor" <(tail -n +2 "$out/over-ssh.txt")'
+locked_hint true
+r "XDG_RUNTIME_DIR=/run/user/1000 timeout 60 systemd-run --user --quiet --wait --pipe python3 /tmp/reader-away.py '$too_hot'" > "$out/reader-away.txt" 2>&1 || true
+locked_hint false
 sed 's/^/INFO /' "$out/reader-away.txt"
 check "a_reader_that_goes_away_is_said_once" '[[ "$(grep -c "The fingerprint sensor is not available now. Use your PIN." "$out/reader-away.txt")" == 1 ]]'
 check "the_pin_is_taken_after_that" 'grep -q "successfully authenticated" "$out/reader-away.txt"'
@@ -184,7 +194,7 @@ lock; keys shift; sleep 2; r "$too_hot" || true; sleep 2; keys ret; sleep 2
 bash "$vm" screenshot "$out/3-reader-away.png" >/dev/null; pin
 check "the_pin_opens_it_when_the_reader_went_away" opens
 
-log "how long a finger takes (linux-hello#208)"
+log "how long a finger takes (eggkeep#208)"
 # The program that a person runs on a real computer; this script presses Enter and touches the reader.
 # It comes before the long waits: libfprint switches a reader off that has listened for minutes, to cool down.
 next_one
@@ -197,7 +207,7 @@ cat "$out/unlock-time.txt"
 check "three_unlocks_with_a_finger_are_timed_within_a_second" 'grep -q "together: .* 3 unlocks" "$out/unlock-time.txt" && grep -qx "INFO exit 0" "$out/unlock-time.txt"'
 check "nothing_listens_to_the_bus_afterwards" '! r "pgrep -f \"[b]usctl --system --json\""'
 
-log "a screen that woke long ago (linux-hello#758)"
+log "a screen that woke long ago (eggkeep#758)"
 # The Agent ends an attempt after 60 seconds, and the PAM module used to end after 120.
 # By then the display may be off: one key wakes it and the next one shows the field.
 # libfprint switches a reader off that has listened for three minutes in all, to let it cool down; a new
@@ -219,9 +229,9 @@ woke_long_ago 70; keys ret; sleep 4; keys ret; sleep 2; keys 1 3 5 7 9 1 1 ret
 check "two_empty_enters_and_the_account_password_open_it_after_a_minute" opens
 next_one
 
-log "the way to the account password (linux-hello#805)"
+log "the way to the account password (eggkeep#805)"
 # After the long waits: more time here and libfprint switches the reader off before the finger checks.
-# The word "password" leads to the account password, and the screen says so (linux-hello#805).
+# The word "password" leads to the account password, and the screen says so (eggkeep#805).
 next_one; lock; keys shift; sleep 3; bash "$vm" screenshot "$out/4-what-it-takes.png" >/dev/null
 keys p a s s w o r d ret; sleep 2; bash "$vm" screenshot "$out/5-after-the-word.png" >/dev/null
 keys ctrl-a delete 1 3 5 7 9 1 1 ret
@@ -229,18 +239,18 @@ check "the_word_password_and_then_the_account_password_open_it" opens
 next_one; lock; keys shift; sleep 2
 for _ in 1 2 3 4 5; do keys 9 9 9 9 9 9 ret; sleep 5; done
 bash "$vm" screenshot "$out/6-locked-pin.png" >/dev/null
-check "five_wrong_pins_lock_the_pin_and_not_the_person_in" '[[ "$(r "sudo journalctl -b --no-pager -t linuxhello-agent" | grep -c "ended LockedOut")" -ge 1 ]] && locked'
-# The lock stops the PIN and nothing else (linux-hello#825).
+check "five_wrong_pins_lock_the_pin_and_not_the_person_in" '[[ "$(r "sudo journalctl -b --no-pager -t eggkeep-agent" | grep -c "ended LockedOut")" -ge 1 ]] && locked'
+# The lock stops the PIN and nothing else (eggkeep#825).
 touch_reader; sleep 1; keys ret
 check "a_finger_opens_it_while_the_pin_is_locked" opens
 lock; keys shift; sleep 3; bash "$vm" screenshot "$out/7-locked-pin-next-time.png" >/dev/null
 keys 1 3 5 7 9 1 1 ret
 check "the_account_password_opens_it_at_once_while_the_pin_is_locked" opens
-[[ "$fail" -eq 0 ]] || r 'sudo journalctl -b --no-pager -o short-precise -t linuxhello-agent | grep -v GetDefault | cut -c8-170 | tail -n 90'
+[[ "$fail" -eq 0 ]] || r 'sudo journalctl -b --no-pager -o short-precise -t eggkeep-agent | grep -v GetDefault | cut -c8-170 | tail -n 90'
 
 log "removed and installed again"
 # dpkg calls an installation after a removal without a purge almost the same as an upgrade.
-said=$(r "$apt remove -y linuxhello >/dev/null 2>&1; linuxhello-pam status 2>&1; $apt install -y ~/debs/*.deb >/dev/null 2>&1; linuxhello-pam status" 2>&1 || true)
+said=$(r "$apt remove -y eggkeep >/dev/null 2>&1; eggkeep-pam status 2>&1; $apt install -y ~/debs/*.deb >/dev/null 2>&1; eggkeep-pam status" 2>&1 || true)
 sed 's/^/INFO /' <<<"$said"
 check "installing_after_a_removal_turns_it_on_again" 'grep -q "^sudo  *enabled$" <<<"$said" && grep -q "^unlock  *enabled$" <<<"$said" && grep -q "^sddm  *enabled$" <<<"$said"'
 

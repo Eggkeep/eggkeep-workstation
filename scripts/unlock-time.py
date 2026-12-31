@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Times how long a finger takes to open the Plasma lock screen (LinuxHello/linux-hello#208).
+"""Times how long a finger takes to open the Plasma lock screen (Eggkeep/eggkeep#208).
 
     make unlock-time [ROUNDS=5]      in a terminal inside the Plasma session
 
 The budget is one second from the touch to the open session. The test VM has only a virtual finger, so
-the person runs this on a computer with a real fingerprint reader, Linux Hello and an enrolled finger.
+the person runs this on a computer with a real fingerprint reader, Eggkeep and an enrolled finger.
 It locks the screen ROUNDS times. Each time: press Enter, then touch the reader.
 
 Two parts are timed, and their sum is compared with the budget:

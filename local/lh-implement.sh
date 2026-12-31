@@ -48,7 +48,7 @@ set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lh-env.sh"
 lh_load_env "${LH_ENV_FILE:-}"
 : "${CLONE_DIR:=$HOME/projects/LinuxHello/linux-hello}"
-: "${REPO_SLUG:=LinuxHello/linux-hello}"
+: "${REPO_SLUG:=Eggkeep/eggkeep}"
 : "${OLLAMA_HOST:=http://127.0.0.1:11434}"
 : "${OLLAMA_MODEL:=}"
 [[ -n "$OLLAMA_MODEL" ]] || { echo "lh-implement: OLLAMA_MODEL is not set; set it in implementer.env (local/implementer.env.example)" >&2; exit 2; }

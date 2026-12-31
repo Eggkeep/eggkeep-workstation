@@ -19,7 +19,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 : "${CLONE_DIR:=$HOME/projects/LinuxHello/linux-hello}"
-: "${REPO_SLUG:=LinuxHello/linux-hello}"
+: "${REPO_SLUG:=Eggkeep/eggkeep}"
 n=${1:?usage: lh-evaluate-brief.sh <issue> <brief file> [findings file]}
 brief_file=${2:?usage: lh-evaluate-brief.sh <issue> <brief file> [findings file]}
 findings_file=${3:-}
@@ -36,7 +36,7 @@ brief=$(<"$brief_file")
 findings=""; [[ -z "$findings_file" || ! -s "$findings_file" ]] || findings=$(<"$findings_file")
 facts=$(lh_draft_facts "${ARCH_REPO_DIR:-}" || true)
 
-prompt="You review an implementation brief for the open-source project Linux Hello. A weaker local model will implement the brief, and a person who is not a specialist in this code decides what goes ahead. Be exact, and write plainly.
+prompt="You review an implementation brief for the open-source project Eggkeep. A weaker local model will implement the brief, and a person who is not a specialist in this code decides what goes ahead. Be exact, and write plainly.
 
 THE ISSUE:
 $issue

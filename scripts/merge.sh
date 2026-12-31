@@ -6,7 +6,7 @@
 #   merge.sh --ready [<repo>]  list every green class A pull request, then certify and merge them
 #                              all with one confirmation
 #
-# The repository defaults to $ORG/$REPO (LinuxHello/linux-hello).
+# The repository defaults to $ORG/$REPO (Eggkeep/eggkeep).
 #
 # A pull request is merged only if it is open, not a draft, not from a fork, and GitHub reports it
 # CLEAN (every required check green, up to date with its base). The squash commit is the pull

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spike linux-hello#118 in the test VM: the virtual CTAP authenticator of spikes 0094 and 0120 on real
+# Spike eggkeep#118 in the test VM: the virtual CTAP authenticator of spikes 0094 and 0120 on real
 # relying parties (webauthn.io, webauthn.me, the Yubico WebAuthn demo) in Chrome stable, Chromium and
 # Firefox as Snaps, and Chromium as a Flatpak. Registers a passkey under the throwaway user name
 # lh-spike-118 on each site; the sites keep that demo account. Prints INFO lines per browser and site.

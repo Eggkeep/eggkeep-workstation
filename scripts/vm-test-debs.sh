@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The checks are strings run by eval, which shellcheck does not read.
 # shellcheck disable=SC2016,SC2034
-# linux-hello#740 in the test VM: Linux Hello's Debian packages, but the page for System Settings, which
+# eggkeep#740 in the test VM: Eggkeep's Debian packages, but the page for System Settings, which
 # would bring all of Plasma along (vm-test-debs-desktop.sh has it). They are installed with apt, used (a
 # PIN unlocks sudo, the virtual security key appears), installed once more as an upgrade, removed and
 # purged. Prints PASS or FAIL per check.
@@ -9,7 +9,7 @@
 #   scripts/vm-test-debs.sh           VM must be up: make vm-up; Ubuntu 26.04: make vm-up VM_RELEASE=26.04
 #
 # The packages are built with `make debs` of $LH_TREE (default: $CLONE_DIR), see vm-debs-common.sh. It
-# changes only the VM. Linux Hello from scripts/prototype/install.sh must not be installed there.
+# changes only the VM. Eggkeep from scripts/prototype/install.sh must not be installed there.
 set -euo pipefail
 source "$(dirname "$0")/../common.sh"
 vm="$(dirname "$0")/vm.sh"
@@ -17,12 +17,12 @@ tree="${LH_TREE:-$CLONE_DIR}"
 r() { bash "$vm" ssh "$@"; }
 bash "$vm" status | grep -q '^running' || die "the VM is not running: make vm-up"
 source "$(dirname "$0")/vm-debs-common.sh"
-allowed=/etc/linuxhello/policy.d/10-test-vm.toml # scripts/vm.sh up writes it
+allowed=/etc/eggkeep/policy.d/10-test-vm.toml # scripts/vm.sh up writes it
 fail=0
 check() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=$((fail + 1)); fi; }
 
 debs_into_vm
-r 'rm -f ~/debs/linuxhello-settings_*.deb ~/debs/linuxhello-desktop_*.deb'
+r 'rm -f ~/debs/eggkeep-settings_*.deb ~/debs/eggkeep-desktop_*.deb'
 
 log "apt install"
 # The files that are there now: greetd, which the login screen needs, brings one of its own and keeps it.
@@ -30,27 +30,27 @@ r 'ls /etc/pam.d/* > ~/pam-files'
 pam() { r 'xargs cat < ~/pam-files | sha256sum'; }
 before=$(pam)
 check "apt_installs_the_packages" 'r "sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y ~/debs/*.deb"'
-check "the_agent_the_provider_and_the_helper_run" 'r "systemctl is-active linuxhello-agent linuxhello-tpm-provider linuxhello-ctap"'
-check "each_runs_under_its_own_profile_in_enforce_mode" 'r "for s in agent tpm-provider ctap; do sudo grep -q \"linuxhello-\$s.*(enforce)\" /proc/\$(systemctl show -p MainPID --value linuxhello-\$s)/attr/current || exit 1; done"'
-check "the_agent_made_its_key_at_the_first_start" 'r "sudo test -s /var/lib/linuxhello/agent-key.toml"' # linux-hello#741
+check "the_agent_the_provider_and_the_helper_run" 'r "systemctl is-active eggkeep-agent eggkeep-tpm-provider eggkeep-ctap"'
+check "each_runs_under_its_own_profile_in_enforce_mode" 'r "for s in agent tpm-provider ctap; do sudo grep -q \"eggkeep-\$s.*(enforce)\" /proc/\$(systemctl show -p MainPID --value eggkeep-\$s)/attr/current || exit 1; done"'
+check "the_agent_made_its_key_at_the_first_start" 'r "sudo test -s /var/lib/eggkeep/agent-key.toml"' # eggkeep#741
 check "installing_changes_no_pam_file" '[ "$(pam)" = "$before" ]'
 
 log "using it"
 # The Agent takes the TPM's limit over when it starts and allows half of it: one try with the three of a new
 # software TPM. So it starts again once the limit is raised.
-r 'sudo tpm2_dictionarylockout --clear-lockout 2>/dev/null; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10 2>/dev/null; sudo systemctl restart linuxhello-agent; id lhdeb >/dev/null 2>&1 || sudo useradd -m -s /bin/bash lhdeb; echo "lhdeb:account-pass" | sudo chpasswd; echo "lhdeb ALL=(ALL) ALL" | sudo tee /etc/sudoers.d/lhdeb >/dev/null'
-# linux-hello#898: the TPM of the VM is only software, so without the administrator's word nobody gets a PIN.
+r 'sudo tpm2_dictionarylockout --clear-lockout 2>/dev/null; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10 2>/dev/null; sudo systemctl restart eggkeep-agent; id lhdeb >/dev/null 2>&1 || sudo useradd -m -s /bin/bash lhdeb; echo "lhdeb:account-pass" | sudo chpasswd; echo "lhdeb ALL=(ALL) ALL" | sudo tee /etc/sudoers.d/lhdeb >/dev/null'
+# eggkeep#898: the TPM of the VM is only software, so without the administrator's word nobody gets a PIN.
 r "sudo rm -f $allowed"
-said=$(r 'printf "246810\n246810\n" | sudo -u lhdeb linuxhello-ctl pin set; sudo -u lhdeb linuxhello-ctl status; sudo ls /var/lib/linuxhello/users/$(id -u lhdeb) 2>&1' 2>&1 || true)
+said=$(r 'printf "246810\n246810\n" | sudo -u lhdeb eggkeep-ctl pin set; sudo -u lhdeb eggkeep-ctl status; sudo ls /var/lib/eggkeep/users/$(id -u lhdeb) 2>&1' 2>&1 || true)
 sed 's/^/INFO /' <<<"$said"
 check "a_software_tpm_gets_no_new_pin" 'grep -q "only software" <<<"$said" && ! grep -q "^Done" <<<"$said" && grep -q "No such file" <<<"$said"'
 check "the_status_says_why" 'grep -q "No PIN can be set" <<<"$said"'
 bash "$vm" up >/dev/null # writes the policy file that allows it
-said=$(r 'printf "246810\n246810\n" | sudo -u lhdeb linuxhello-ctl pin set' 2>&1 || true)
+said=$(r 'printf "246810\n246810\n" | sudo -u lhdeb eggkeep-ctl pin set' 2>&1 || true)
 check "a_person_sets_a_pin" 'grep -q Done <<<"$said"'
-said=$(r 'sudo linuxhello-pam enable sudo && linuxhello-pam status' 2>&1 || true)
-check "linuxhello_pam_adds_sudo" 'grep -q "^sudo  *enabled" <<<"$said"'
-# sudo asks Linux Hello only in a session at the machine, and ssh is remote (linux-hello#434); the key
+said=$(r 'sudo eggkeep-pam enable sudo && eggkeep-pam status' 2>&1 || true)
+check "eggkeep_pam_adds_sudo" 'grep -q "^sudo  *enabled" <<<"$said"'
+# sudo asks Eggkeep only in a session at the machine, and ssh is remote (eggkeep#434); the key
 # exists only for the person in front (ADR-0025). So the person signs in on a console of the VM.
 r 'cat > ~/console-session.sh' < "$tree/scripts/ci/console-session.sh"
 said=$(r 'bash -s' <<'REMOTE' 2>&1 || true
@@ -73,22 +73,22 @@ check "the_attempts_run_in_a_session_at_this_machine" 'grep -qx "at this machine
 check "the_person_in_front_has_a_virtual_key_of_their_own" 'grep -qx "key lhdeb 600" <<<"$said"'
 check "the_pin_unlocks_sudo" 'grep -qE "^246810 (.*:)?0$" <<<"$said"'
 check "a_wrong_pin_does_not" 'grep -q "^999999 " <<<"$said" && ! grep -qE "^999999 (.*:)?0$" <<<"$said"'
-# The sudo of Ubuntu 26.04 asks PAM modules for silence, and "sudo -i" has a PAM file of its own (linux-hello#774).
+# The sudo of Ubuntu 26.04 asks PAM modules for silence, and "sudo -i" has a PAM file of its own (eggkeep#774).
 check "sudo_says_that_the_pin_was_wrong" 'grep -q "^999999 .*Wrong PIN" <<<"$said"'
 check "the_pin_unlocks_sudo_with_a_login_shell" 'grep -qE "^login (.*:)?0$" <<<"$said"'
-# linux-hello#805
+# eggkeep#805
 check "the_word_password_leads_to_the_account_password_at_sudo" 'grep -qE "^word (.*:)?0$" <<<"$said"'
 check "a_locked_pin_leads_to_the_account_password_at_sudo" 'grep -q "^locked .*Your PIN is locked for" <<<"$said" && grep -qE "^locked (.*:)?0$" <<<"$said"'
-check "the_uhid_device_belongs_to_the_helper" 'r "stat -c %G:%a /dev/uhid" | grep -qx "linuxhello-ctap:660"'
+check "the_uhid_device_belongs_to_the_helper" 'r "stat -c %G:%a /dev/uhid" | grep -qx "eggkeep-ctap:660"'
 
 log "an upgrade, then removal"
-check "installing_again_keeps_the_pin_and_the_services" 'r "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall ~/debs/*.deb && systemctl is-active linuxhello-agent linuxhello-ctap && sudo -u lhdeb linuxhello-ctl status" && r "sudo test -e /var/lib/linuxhello/users/\$(id -u lhdeb)"'
-check "apt_removes_them" 'r "sudo DEBIAN_FRONTEND=noninteractive apt-get remove -y linuxhello"'
+check "installing_again_keeps_the_pin_and_the_services" 'r "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --reinstall ~/debs/*.deb && systemctl is-active eggkeep-agent eggkeep-ctap && sudo -u lhdeb eggkeep-ctl status" && r "sudo test -e /var/lib/eggkeep/users/\$(id -u lhdeb)"'
+check "apt_removes_them" 'r "sudo DEBIAN_FRONTEND=noninteractive apt-get remove -y eggkeep"'
 check "sudo_is_as_it_was_before" '[ "$(pam)" = "$before" ]'
-check "no_program_and_no_profile_is_left" 'r "[ ! -e /usr/libexec/linuxhello ] && [ -z \"\$(systemctl list-units --plain --no-legend \"linuxhello-*\")\" ] && ! sudo grep -q ^linuxhello- /sys/kernel/security/apparmor/profiles"'
-check "the_pin_is_kept_until_a_purge" 'r "sudo test -d /var/lib/linuxhello/users"'
-r "sudo rm -f $allowed; sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y 'linuxhello*' libpam-linuxhello >/dev/null 2>&1" || true
-left=$(r 'sudo find / -xdev \( -iname "*linuxhello*" -o -iname "*LinuxHello*" \) -not -path "/home/*" -not -path "/proc/*" -not -path "/var/lib/apt/*" -not -path "/var/log/*" -not -path "/var/cache/*" 2>/dev/null' || true)
+check "no_program_and_no_profile_is_left" 'r "[ ! -e /usr/libexec/eggkeep ] && [ -z \"\$(systemctl list-units --plain --no-legend \"eggkeep-*\")\" ] && ! sudo grep -q ^eggkeep- /sys/kernel/security/apparmor/profiles"'
+check "the_pin_is_kept_until_a_purge" 'r "sudo test -d /var/lib/eggkeep/users"'
+r "sudo rm -f $allowed; sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y 'eggkeep*' libpam-eggkeep >/dev/null 2>&1" || true
+left=$(r 'sudo find / -xdev \( -iname "*eggkeep*" -o -iname "*Eggkeep*" \) -not -path "/home/*" -not -path "/proc/*" -not -path "/var/lib/apt/*" -not -path "/var/log/*" -not -path "/var/cache/*" 2>/dev/null' || true)
 [[ -z "$left" ]] || sed 's/^/INFO left behind: /' <<<"$left"
 check "a_purge_leaves_no_file_behind" '[ -z "$left" ]'
 r 'sudo userdel -r lhdeb 2>/dev/null; sudo rm -rf /etc/sudoers.d/lhdeb ~/debs ~/lh-src ~/lh.bundle ~/debs.log ~/console-session.sh ~/pam-files' || true

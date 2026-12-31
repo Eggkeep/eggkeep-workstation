@@ -2,7 +2,7 @@
 
 **Goal:** every open issue of the project repository has exactly one `status:` and one `priority:` label, and dependencies are links, so `make next` shows the right work.
 
-`make triage` and the backlog commands only act on **`LinuxHello/linux-hello`**. They do not touch issues in this repository or in the Ansible repository.
+`make triage` and the backlog commands only act on **`Eggkeep/eggkeep`**. They do not touch issues in this repository or in the Ansible repository.
 
 ## What the labels mean
 
@@ -65,7 +65,7 @@ Do **not** set `status:blocked`. Keep the status the issue would have (usually `
 
 ## An issue is done
 
-Close it: `gh issue close <n> --repo LinuxHello/linux-hello`. Labels do not change by themselves when a pull request merges.
+Close it: `gh issue close <n> --repo Eggkeep/eggkeep`. Labels do not change by themselves when a pull request merges.
 
 ## Find what is wrong
 

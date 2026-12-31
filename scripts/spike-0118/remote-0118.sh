@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs inside the test VM as root (started by scripts/vm-test-realsites.sh). Spike linux-hello#118: the
+# Runs inside the test VM as root (started by scripts/vm-test-realsites.sh). Spike eggkeep#118: the
 # virtual CTAP authenticator of spikes 0094 and 0120 against real relying parties, in the browsers people
 # install. Reuses spike 0120's authenticator (lhctap2.py, sensor mode), its prompt stub and its simulated
 # person (lhuser.py touch). Prints INFO lines with what each browser did on each site.
@@ -28,7 +28,7 @@ base() {   # what spike 0120's provisioning gives, without its Playwright browse
   [[ -x $PY ]] || sudo -u lh python3 -m venv /home/lh/pw
   $PY -c "import playwright, fido2, selenium" 2>/dev/null || sudo -u lh /home/lh/pw/bin/pip install -q -U playwright fido2 selenium
   modprobe uhid 2>/dev/null
-  install -D -m755 $H/lh-prompt-stub /usr/local/libexec/linuxhello/lh-prompt-stub
+  install -D -m755 $H/lh-prompt-stub /usr/local/libexec/eggkeep/lh-prompt-stub
   cp $H/lh-prompt-stub.apparmor /etc/apparmor.d/lh-prompt-stub && apparmor_parser -r /etc/apparmor.d/lh-prompt-stub
   loginctl enable-linger lh 2>/dev/null; systemctl start user@$(id -u lh).service 2>/dev/null
   pgrep -x Xvfb >/dev/null || aslh bash -c 'nohup Xvfb :99 -screen 0 1280x800x24 >"$HOME/xvfb.log" 2>&1 &'

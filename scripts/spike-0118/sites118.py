@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Spike linux-hello#118: drive one installed browser through a real relying party's own page.
+"""Spike eggkeep#118: drive one installed browser through a real relying party's own page.
 
    sites118.py BROWSER SITE USERNAME [ATTACHMENT]
    BROWSER: chrome | chromium-snap | chromium-flatpak | firefox-snap

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spike linux-hello#138 in the test VM: can the virtual FIDO device be bound to one user and one
+# Spike eggkeep#138 in the test VM: can the virtual FIDO device be bound to one user and one
 # session? The probe of scripts/uhid-probe.rs stands in for the helper. Prints PASS/FAIL per check
 # and INFO lines for what was measured. Exits non-zero if a check failed.
 #
@@ -24,7 +24,7 @@ bash "$vm" ssh 'sudo -H bash -s' <<'REMOTE'
 set +e
 fail=0
 check() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=$((fail + 1)); fi; }
-P=/usr/local/libexec/linuxhello/uhid-probe
+P=/usr/local/libexec/eggkeep/uhid-probe
 install -D -m755 /home/lh/uhid-probe $P
 modprobe uhid || { apt-get install -y -q linux-modules-extra-$(uname -r) >/dev/null 2>&1; modprobe uhid; }
 id lhctap >/dev/null 2>&1 || useradd -r -M -s /usr/sbin/nologin lhctap
@@ -37,7 +37,7 @@ reload() { udevadm control --reload; udevadm trigger --subsystem-match=misc --ac
 reload
 now() { date +%s.%N; }
 # The hidraw node whose uniq string names the user: /dev/hidrawN.
-node_of() { for d in /sys/class/hidraw/hidraw*; do grep -q "HID_UNIQ=linuxhello-uid-$1\$" $d/device/uevent 2>/dev/null && echo /dev/$(basename $d) && return; done; }
+node_of() { for d in /sys/class/hidraw/hidraw*; do grep -q "HID_UNIQ=eggkeep-uid-$1\$" $d/device/uevent 2>/dev/null && echo /dev/$(basename $d) && return; done; }
 wait_node() { for _ in $(seq 50); do n=$(node_of $1); [ -n "$n" ] && { echo $n; return; }; sleep 0.1; done; }
 wait_gone() { for _ in $(seq 100); do [ -z "$(node_of $1)" ] && return 0; sleep 0.02; done; return 1; }
 can_open() { sudo -u $1 python3 -c 'import os,sys; os.close(os.open(sys.argv[1], os.O_RDWR))' $2; }
@@ -52,9 +52,9 @@ pkill -9 -f "uhid-probe owned"; wait_gone $UA
 
 # 2. One udev rule keyed on the per-device uniq string: the owner is the named uid, nobody else.
 cat > $R2 <<'RULE'
-# Linux Hello: a virtual security key belongs to the user named in its uniq string, not to the seat.
+# Eggkeep: a virtual security key belongs to the user named in its uniq string, not to the seat.
 SUBSYSTEM=="hidraw", IMPORT{parent}="HID_UNIQ"
-SUBSYSTEM=="hidraw", ENV{HID_UNIQ}=="linuxhello-uid-*", IMPORT{program}="/bin/sh -c 'echo LH_UID=$${HID_UNIQ#linuxhello-uid-}'", OWNER="$env{LH_UID}", GROUP="root", MODE="0600", TAG-="uaccess"
+SUBSYSTEM=="hidraw", ENV{HID_UNIQ}=="eggkeep-uid-*", IMPORT{program}="/bin/sh -c 'echo EK_UID=$${HID_UNIQ#eggkeep-uid-}'", OWNER="$env{EK_UID}", GROUP="root", MODE="0600", TAG-="uaccess"
 RULE
 reload
 H=$(helper $UA 30); N=$(wait_node $UA)
@@ -139,7 +139,7 @@ pkill -9 -x uhid-probe; wait_gone $UA
 R3=/etc/udev/rules.d/71-lh-late.rules
 cat > $R3 <<'RULE'
 SUBSYSTEM=="hidraw", IMPORT{parent}="HID_UNIQ"
-SUBSYSTEM=="hidraw", ENV{HID_UNIQ}=="linuxhello-uid-*", TAG-="uaccess"
+SUBSYSTEM=="hidraw", ENV{HID_UNIQ}=="eggkeep-uid-*", TAG-="uaccess"
 RULE
 udevadm control --reload
 H=$(helper $UA 30); N=$(wait_node $UA)
@@ -149,9 +149,9 @@ rm -f $R3
 
 # 6c. The rule of step 2.
 cat > $R2 <<'RULE'
-# Linux Hello: a virtual security key belongs to the user named in its uniq string, not to the seat.
+# Eggkeep: a virtual security key belongs to the user named in its uniq string, not to the seat.
 SUBSYSTEM=="hidraw", IMPORT{parent}="HID_UNIQ"
-SUBSYSTEM=="hidraw", ENV{HID_UNIQ}=="linuxhello-uid-*", IMPORT{program}="/bin/sh -c 'echo LH_UID=$${HID_UNIQ#linuxhello-uid-}'", OWNER="$env{LH_UID}", GROUP="root", MODE="0600", TAG-="uaccess"
+SUBSYSTEM=="hidraw", ENV{HID_UNIQ}=="eggkeep-uid-*", IMPORT{program}="/bin/sh -c 'echo EK_UID=$${HID_UNIQ#eggkeep-uid-}'", OWNER="$env{EK_UID}", GROUP="root", MODE="0600", TAG-="uaccess"
 RULE
 udevadm control --reload
 H=$(helper $UA 30); N=$(wait_node $UA)

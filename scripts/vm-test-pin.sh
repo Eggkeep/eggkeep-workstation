@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The whole PIN chain in the test VM: the Agent, the TPM provider and `linuxhello-ctl` installed as
+# The whole PIN chain in the test VM: the Agent, the TPM provider and `eggkeep-ctl` installed as
 # packages would install them, then `pin set` and `pin change` run as an ordinary user against the
-# VM's software TPM. The checks are scripts/ci/pin-chain.sh of the linux-hello repository.
+# VM's software TPM. The checks are scripts/ci/pin-chain.sh of the eggkeep repository.
 #
 #   scripts/vm-test-pin.sh     build, install, test (VM must be up: make vm-up)
 #
@@ -19,21 +19,21 @@ bash "$vm" status | grep -q '^running' || die "the VM is not running: make vm-up
 
 log "building the Agent and the CLI (static) and the provider (this release)"
 (cd "$CLONE_DIR" \
-  && cargo build --release --target "$musl" -p linuxhello-agent -p linuxhello-ctl \
-  && cargo build --release -p linuxhello-tpm-provider) || die "build failed"
+  && cargo build --release --target "$musl" -p eggkeep-agent -p eggkeep-ctl \
+  && cargo build --release -p eggkeep-tpm-provider) || die "build failed"
 
 log "copying the files into the VM"
 bash "$vm" ssh 'rm -rf ~/pin-test && mkdir -p ~/pin-test/scripts/ci ~/pin-test/security/{dbus,systemd,apparmor,polkit} ~/pin-test/target/'"$musl"'/release ~/pin-test/target/release'
 copy() { bash "$vm" ssh "cat > ~/pin-test/$2" < "$1"; }
-copy "$CLONE_DIR/target/$musl/release/linuxhello-agent" "target/$musl/release/linuxhello-agent"
-copy "$CLONE_DIR/target/$musl/release/linuxhello-ctl" "target/$musl/release/linuxhello-ctl"
-copy "$CLONE_DIR/target/release/linuxhello-tpm-provider" target/release/linuxhello-tpm-provider
-for f in dbus/io.github.LinuxHello.Agent1.conf dbus/io.github.LinuxHello.Agent1.service \
-         systemd/linuxhello-agent.service systemd/linuxhello-tpm-provider.service systemd/linuxhello.sysusers \
-         apparmor/linuxhello-agent apparmor/linuxhello-tpm-provider polkit/50-linuxhello-agent.rules; do
+copy "$CLONE_DIR/target/$musl/release/eggkeep-agent" "target/$musl/release/eggkeep-agent"
+copy "$CLONE_DIR/target/$musl/release/eggkeep-ctl" "target/$musl/release/eggkeep-ctl"
+copy "$CLONE_DIR/target/release/eggkeep-tpm-provider" target/release/eggkeep-tpm-provider
+for f in dbus/io.github.Eggkeep.Agent1.conf dbus/io.github.Eggkeep.Agent1.service \
+         systemd/eggkeep-agent.service systemd/eggkeep-tpm-provider.service systemd/eggkeep.sysusers \
+         apparmor/eggkeep-agent apparmor/eggkeep-tpm-provider polkit/50-eggkeep-agent.rules; do
   copy "$sec/$f" "security/$f"
 done
 copy "$CLONE_DIR/scripts/ci/pin-chain.sh" scripts/ci/pin-chain.sh
 
 log "installing and testing in the VM"
-bash "$vm" ssh 'cd ~/pin-test && LH_CONFINEMENT_INSTALL=yes bash scripts/ci/pin-chain.sh'
+bash "$vm" ssh 'cd ~/pin-test && EK_CONFINEMENT_INSTALL=yes bash scripts/ci/pin-chain.sh'

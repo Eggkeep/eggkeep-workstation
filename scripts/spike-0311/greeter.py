@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Spike 0311's greeter: the smallest login screen for greetd that shows what pam_linuxhello says.
+"""Spike 0311's greeter: the smallest login screen for greetd that shows what pam_eggkeep says.
 
-Throwaway spike code, never shipped (Linux Hello's real greeter is to be QML with a Rust part). The
+Throwaway spike code, never shipped (Eggkeep's real greeter is to be QML with a Rust part). The
 QML window (greeter.qml) shows each message greetd passes on with its kind: a question above a
 field (secret or visible), information and error lines in two colours. This Python part speaks
 greetd's socket protocol (greetd-ipc(7)): create_session, post_auth_message_response,

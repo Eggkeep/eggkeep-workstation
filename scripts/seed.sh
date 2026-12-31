@@ -19,8 +19,8 @@ if [[ -e "$CLONE_DIR" ]]; then
 fi
 
 [[ -n "$ARCH_SRC" ]] || die "set ARCH_SRC (in local.mk) to the folder of the private architecture notes"
-note="$ARCH_SRC/Linux Hello - Target Architecture.md"
-dsl="$ARCH_SRC/Linux Hello - workspace.dsl"
+note="$ARCH_SRC/Eggkeep - Target Architecture.md"
+dsl="$ARCH_SRC/Eggkeep - workspace.dsl"
 [[ -f "$note" && -f "$dsl" ]] || die "architecture sources missing in $ARCH_SRC"
 
 mkdir -p "$(dirname "$CLONE_DIR")"

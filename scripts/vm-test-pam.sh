@@ -19,7 +19,7 @@ bash "$vm" ssh 'bash -s' <<'REMOTE'
 set +e
 fail=0
 check() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=$((fail + 1)); fi; }
-systemctl is-active --quiet linuxhello-agent || { echo "the Agent is not running in the VM: make vm-test-agent first"; exit 2; }
+systemctl is-active --quiet eggkeep-agent || { echo "the Agent is not running in the VM: make vm-test-agent first"; exit 2; }
 sudo apt-get install -y pamtester >/dev/null 2>&1
 sudo id lhpam >/dev/null 2>&1 || sudo useradd -m -s /bin/bash lhpam
 LHUID=$(id -u lhpam)
@@ -38,7 +38,7 @@ sudo tee /usr/local/bin/lh-pam-probe >/dev/null <<PROBE
 out=/tmp/lh-probe.\$1.log
 {
   echo "uids: \$(grep '^Uid:' /proc/self/status | cut -f2- | tr '\\t' ' ')"
-  if busctl --system call io.github.LinuxHello.Agent1 /io/github/LinuxHello/Agent1 io.github.LinuxHello.Agent1 GetState s bad 2>&1 | grep -q "invalid argument"; then echo system=reached; else echo system=failed; fi
+  if busctl --system call io.github.Eggkeep.Agent1 /io/github/Eggkeep/Agent1 io.github.Eggkeep.Agent1 GetState s bad 2>&1 | grep -q "invalid argument"; then echo system=reached; else echo system=failed; fi
   if DBUS_SESSION_BUS_ADDRESS=$BUS busctl --user list --no-pager >/dev/null 2>/tmp/lh-probe.\$1.err; then echo session=reached; else echo "session=refused (\$(head -c 120 /tmp/lh-probe.\$1.err))"; fi
 } > \$out
 exit 0

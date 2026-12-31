@@ -2,7 +2,7 @@
 #   ~/.config/systemd/user/lh-implementer.service
 # Paths and models come from ~/.config/linux-hello/implementer.env (see implementer.env.example).
 [Unit]
-Description=Linux Hello implementer: implement the next status:ready issue
+Description=Eggkeep implementer: implement the next status:ready issue
 After=network-online.target
 
 [Service]

@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Loads the implementer's settings; sourced, not run. Tested by local/test-lh-env.sh.
-# Workstation-only: lives in linux-hello-workstation, never in the public repo.
+# Workstation-only: lives in eggkeep-workstation, never in the public repo.
 #
 #   lh_load_env [file]   exports every NAME=value line of the file (default
 #                        ${XDG_CONFIG_HOME:-~/.config}/linux-hello/implementer.env) that the caller

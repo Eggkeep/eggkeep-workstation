@@ -14,7 +14,7 @@ mode = req["mode"]
 choices = ["".join(ch for ch in str(c)[:60] if ch.isprintable()) for c in req.get("choices", [])]
 
 root = tk.Tk()
-root.title("Linux Hello prompt")
+root.title("Eggkeep prompt")
 root.geometry(f"380x{170 + 34 * len(choices)}+100+100")   # fixed place so a test can click on it
 root.attributes("-topmost", True)
 tk.Label(root, text=f"Sign in to\n{rp}", font=("Sans", 12)).pack(pady=8)

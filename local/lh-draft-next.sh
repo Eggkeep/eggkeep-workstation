@@ -26,7 +26,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 : "${CLONE_DIR:=$HOME/projects/LinuxHello/linux-hello}"
-: "${REPO_SLUG:=LinuxHello/linux-hello}"
+: "${REPO_SLUG:=Eggkeep/eggkeep}"
 : "${LH_BACKLOG:=$CLONE_DIR/scripts/backlog/backlog.sh}"
 : "${LH_DRAFT_DIR:=${XDG_CACHE_HOME:-$HOME/.cache}/linux-hello-drafts}"
 : "${LH_EVALUATE:=$HERE/lh-evaluate-brief.sh}"

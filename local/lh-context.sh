@@ -92,7 +92,7 @@ lh_brief_open_points() {
 # lh_draft_facts <architecture repo>   prints the numbers a brief may need to name new notes: the next free
 # ADR number and the highest spike, read from the repository's main (origin/main, else main), never
 # from the checked-out branch. Prints nothing when there is no such repository. The pin of that
-# repository inside linux-hello lags behind its main, and a model reading the pin proposed an ADR
+# repository inside eggkeep lags behind its main, and a model reading the pin proposed an ADR
 # number that was already taken (2026-11-14).
 lh_draft_facts() {
   local arch=${1:-} ref="" cand adr spike

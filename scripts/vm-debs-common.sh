@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What the checks of Linux Hello's Debian packages share: the packages are built and copied to ~/debs in
+# What the checks of Eggkeep's Debian packages share: the packages are built and copied to ~/debs in
 # the VM. Sourced by vm-test-debs.sh and vm-test-debs-desktop.sh after they set $tree and r(), and by the
 # checks that need a computer like Kubuntu, with SDDM, which also set $vm and $out.
 # shellcheck disable=SC2154 # both come from the script that sources this
@@ -9,7 +9,7 @@
 debs_into_vm() {
   local here there
   [[ -f "$tree/packaging/deb/build-debs.sh" ]] || die "$tree has no packages: set LH_TREE"
-  r '[ ! -e /usr/libexec/linuxhello/linuxhello-agent ] || dpkg -S /usr/libexec/linuxhello/linuxhello-agent >/dev/null 2>&1' \
+  r '[ ! -e /usr/libexec/eggkeep/eggkeep-agent ] || dpkg -S /usr/libexec/eggkeep/eggkeep-agent >/dev/null 2>&1' \
     || die "the prototype is installed in the VM: run scripts/prototype/uninstall.sh there first"
   here="$(. /etc/os-release && echo "$VERSION_ID")"
   there="$(r '. /etc/os-release && echo "$VERSION_ID"')"
@@ -53,13 +53,13 @@ restart() {
 
 # Turns the desktop VM into a computer like Kubuntu: SDDM shows the login screen, and the person lh has the
 # account password 1357911. scripts/vm-desktop.sh leaves greetd there, disabled, and lh without a password;
-# greetd_instead_of_sddm brings that back and removes Linux Hello's packages.
+# greetd_instead_of_sddm brings that back and removes Eggkeep's packages.
 # SDDM does not start without /etc/X11/default-display-manager, and a second installation of it in the same VM
 # does not write that file.
 sddm_instead_of_greetd() {
   hash_before=$(r 'sudo getent shadow lh | cut -d: -f2')
-  r "$apt purge -y greetd >/dev/null 2>&1; sudo rm -rf /etc/greetd; $apt update -q >/dev/null 2>&1; $apt install -y -q sddm xserver-xorg >/dev/null 2>&1; echo /usr/bin/sddm | sudo tee /etc/X11/default-display-manager >/dev/null; echo 'lh:1357911' | sudo chpasswd; rm -rf ~/.local/state/linuxhello"
+  r "$apt purge -y greetd >/dev/null 2>&1; sudo rm -rf /etc/greetd; $apt update -q >/dev/null 2>&1; $apt install -y -q sddm xserver-xorg >/dev/null 2>&1; echo /usr/bin/sddm | sudo tee /etc/X11/default-display-manager >/dev/null; echo 'lh:1357911' | sudo chpasswd; rm -rf ~/.local/state/eggkeep"
 }
 greetd_instead_of_sddm() {
-  r "$apt purge -y 'linuxhello*' libpam-linuxhello sddm >/dev/null 2>&1; sudo rm -f /etc/X11/default-display-manager /etc/sddm.conf.d/lh748.conf; $apt install -y greetd >/dev/null 2>&1; sudo systemctl disable --now greetd >/dev/null 2>&1; sudo usermod -p '$hash_before' lh; rm -rf ~/debs ~/lh-src ~/lh.bundle ~/debs.log ~/.local/state/linuxhello" || true
+  r "$apt purge -y 'eggkeep*' libpam-eggkeep sddm >/dev/null 2>&1; sudo rm -f /etc/X11/default-display-manager /etc/sddm.conf.d/lh748.conf; $apt install -y greetd >/dev/null 2>&1; sudo systemctl disable --now greetd >/dev/null 2>&1; sudo usermod -p '$hash_before' lh; rm -rf ~/debs ~/lh-src ~/lh.bundle ~/debs.log ~/.local/state/eggkeep" || true
 }

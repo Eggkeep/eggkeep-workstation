@@ -1,12 +1,15 @@
 # Shared defaults; every script sources this and may be run on its own.
-: "${ORG:=LinuxHello}"
-: "${REPO:=linux-hello}"
+: "${ORG:=Eggkeep}"
+: "${REPO:=eggkeep}"
 : "${OWNER:=atterdag}"
-: "${CLONE_DIR:=$HOME/projects/$ORG/$REPO}"
-# A clone kept under the short name (architecture, branding) from before the repositories were
-# renamed to linux-hello-<name> is still found.
-if [[ ! -d "$CLONE_DIR" && -d "$HOME/projects/$ORG/${REPO#linux-hello-}" ]]; then
-  CLONE_DIR="$HOME/projects/$ORG/${REPO#linux-hello-}"
+# Where a clone is: ~/projects/<organisation>/<repository>. A clone from before the renaming of 2026-12-30
+# (~/projects/LinuxHello/linux-hello ...), or under a short name (architecture), is still found.
+if [[ -z "${CLONE_DIR:-}" ]]; then
+  old=${REPO/#eggkeep.github.io/linuxhello.github.io}; [[ "$old" != "$REPO" ]] || old=${REPO/#eggkeep/linux-hello}
+  for CLONE_DIR in "$HOME/projects"/{"$ORG",LinuxHello}/{"$REPO","$old","${REPO#eggkeep-}"} "$HOME/projects/$ORG/$REPO"; do
+    [[ -d "$CLONE_DIR" ]] && break
+  done
+  unset old
 fi
 : "${ARCH_SRC:=}"
 BOOTSTRAP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

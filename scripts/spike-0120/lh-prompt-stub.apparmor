@@ -3,13 +3,13 @@ include <tunables/global>
 
 # Spike #120: the confined stub Prompt UI. It may talk to the Agent's prompt socket and to the X server,
 # read what Python and Tk need, and nothing else. No one else may trace it, read its memory or signal it.
-profile lh-prompt-stub /usr/local/libexec/linuxhello/lh-prompt-stub flags=(attach_disconnected) {
+profile lh-prompt-stub /usr/local/libexec/eggkeep/lh-prompt-stub flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/python>
   include <abstractions/X>
   include <abstractions/fonts>
 
-  /usr/local/libexec/linuxhello/lh-prompt-stub r,
+  /usr/local/libexec/eggkeep/lh-prompt-stub r,
   /usr/bin/python3.12 mr,
   /usr/lib/python3*/** r,
   /usr/lib/python3/** r,

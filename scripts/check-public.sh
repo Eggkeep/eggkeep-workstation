@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # This repository is public, so what it holds must not describe the maintainer's machine
-# (linux-hello AGENTS.md, invariant 8): no home or synced-folder paths, no model names, no GPU
+# (eggkeep AGENTS.md, invariant 8): no home or synced-folder paths, no model names, no GPU
 # models. Fails and lists the lines that match. Run by make test and by CI.
 #
 #   scripts/check-public.sh                  the tracked files of this checkout

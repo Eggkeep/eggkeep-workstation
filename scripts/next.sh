@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# make next: the backlog's next issue in each lane (scripts/backlog/backlog.sh in the linux-hello
+# make next: the backlog's next issue in each lane (scripts/backlog/backlog.sh in the eggkeep
 # clone), printed unchanged, then for each issue what it is, what is left for the maintainer to
 # decide, and the commands. A review-lane issue is checked against its pull requests: one whose PRs
 # are all merged is reported as stale, not as waiting for review.
@@ -13,7 +13,7 @@
 #   scripts/next.sh <path to backlog.sh>
 set -euo pipefail
 backlog=${1:?usage: next.sh <path to backlog.sh>}
-: "${REPO_SLUG:=LinuxHello/linux-hello}"
+: "${REPO_SLUG:=Eggkeep/eggkeep}"
 
 out=$(bash "$backlog" next)
 printf '%s\n' "$out"

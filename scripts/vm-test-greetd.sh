@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Spike 0311 of the architecture repository, the protocol half: does greetd, the small login
-# service Linux Hello's own login screen is to use, pass pam_linuxhello's question and lines to the
+# service Eggkeep's own login screen is to use, pass pam_eggkeep's question and lines to the
 # greeter with their kind? A minimal greeter in Python (standard library only) speaks greetd's
 # socket protocol (greetd-ipc(7)) and plays a person: a wrong PIN, an empty answer, the Agent
 # stopped, the right PIN. Prints PASS or FAIL per check and every message greetd passed on.
@@ -30,10 +30,10 @@ echo "shipped PAM file:"; sudo cat /etc/pam.d/greetd | sed 's/^/  | /'
 PASS=greetd-spike-pass
 echo "lhpam:$PASS" | sudo chpasswd
 
-# Linux Hello's login line first, then the rest of greetd's own file.
+# Eggkeep's login line first, then the rest of greetd's own file.
 sudo cp /etc/pam.d/greetd /etc/pam.d/greetd.orig 2>/dev/null || true
-# greetd's file includes login, which already has the installer's Linux Hello line; check it.
-echo "login's Linux Hello line: $(grep pam_linuxhello /etc/pam.d/login)"
+# greetd's file includes login, which already has the installer's Eggkeep line; check it.
+echo "login's Eggkeep line: $(grep pam_eggkeep /etc/pam.d/login)"
 
 # A "greeter" that only writes greetd's socket path for the test and waits.
 sudo tee /usr/local/bin/lh-spike-greeter >/dev/null <<'G'
@@ -83,8 +83,8 @@ check "a_wrong_pin_does_not_fall_through_to_the_password" '! grep -q "^MSG secre
 echo "--- empty answer"; out=$(run "" "$PASS"); echo "$out"
 check "an_empty_answer_falls_through_to_the_password" 'grep -q "^MSG secret: .Password" <<<"$out" && grep -q "^END .*\"success\"" <<<"$out"'
 
-echo "--- Agent stopped"; sudo systemctl stop linuxhello-agent
-out=$(run "$PASS"); echo "$out"; sudo systemctl start linuxhello-agent
+echo "--- Agent stopped"; sudo systemctl stop eggkeep-agent
+out=$(run "$PASS"); echo "$out"; sudo systemctl start eggkeep-agent
 check "with_the_agent_stopped_the_password_works" 'grep -q "^MSG secret: .Password" <<<"$out" && grep -q "^END .*\"success\"" <<<"$out"'
 
 echo "--- right PIN"; out=$(run 246810); echo "$out"

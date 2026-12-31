@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Spike linux-hello#177 in the test VM: what authenticates the presence prompt when it runs in the
+# Spike eggkeep#177 in the test VM: what authenticates the presence prompt when it runs in the
 # user's session, and what can another process of the same user do against each way of telling?
 # A stand-in for the Agent (root, a socket every user may connect to) reads who connects: the
 # AppArmor label (SO_PEERSEC), the cgroup (/proc/<pid>/cgroup) and the user. Stand-ins for the prompt
@@ -18,8 +18,8 @@ bash "$vm" ssh 'sudo -H bash -s' <<'REMOTE'
 set +e
 fail=0
 check() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=$((fail + 1)); fi; }
-D=/tmp/lh-spike177; PROMPT=/usr/local/libexec/linuxhello/lh-prompt-spike
-mkdir -p $D /usr/local/libexec/linuxhello; chmod 1777 $D
+D=/tmp/lh-spike177; PROMPT=/usr/local/libexec/eggkeep/lh-prompt-spike
+mkdir -p $D /usr/local/libexec/eggkeep; chmod 1777 $D
 id lhb >/dev/null 2>&1 || useradd -m -s /usr/sbin/nologin lhb
 loginctl enable-linger lhb
 UB=$(id -u lhb)
@@ -88,10 +88,10 @@ PY
 cat > /etc/apparmor.d/lh-prompt-spike <<'PROFILE'
 abi <abi/4.0>,
 include <tunables/global>
-profile lh-prompt-spike /usr/local/libexec/linuxhello/lh-prompt-spike {
+profile lh-prompt-spike /usr/local/libexec/eggkeep/lh-prompt-spike {
   include <abstractions/base>
   include <abstractions/python>
-  /usr/local/libexec/linuxhello/lh-prompt-spike mr,
+  /usr/local/libexec/eggkeep/lh-prompt-spike mr,
   /usr/bin/python3* mr,
   /tmp/lh-spike177/** rw,
   /proc/*/cgroup r,

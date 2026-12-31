@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Claude Code against the CPU-only Ollama instance (:11435).
-# Workstation-only: lives in linux-hello-workstation, never in the public repo.
+# Workstation-only: lives in eggkeep-workstation, never in the public repo.
 #
 #   claude-local-cpu.sh [claude args...]
 #

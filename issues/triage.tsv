@@ -1,4 +1,4 @@
-# Proposed triage of the open issues in LinuxHello/linux-hello, 2026-11-04. Review, edit, then
+# Proposed triage of the open issues in Eggkeep/eggkeep, 2026-11-04. Review, edit, then
 #   make triage           show what would change
 #   make triage APPLY=1   change it on GitHub
 # Columns (tab-separated): issue, status, priority, blocked by (comma-separated issue numbers or -), note.
@@ -16,7 +16,7 @@
 17	needs-brief	next	14	One-way door
 33	needs-brief	next	31	One-way door; blocker #31 assumed, the issue body does not say
 32	needs-brief	next	-	Waits for the maintainer to accept ADR-0005 (not an issue, so no link)
-11	needs-brief	next	-	Spike; blocks PIN change in the Agent and linuxhello-ctl
+11	needs-brief	next	-	Spike; blocks PIN change in the Agent and eggkeep-ctl
 7	needs-brief	next	-	Spike; blocks the unified prompt and the PAM container boundary
 9	needs-brief	next	-	Spike; blocks the Plasma prompt component
 22	needs-brief	later	14	One-way door; only needed before the first publish
@@ -25,10 +25,10 @@
 12	needs-brief	later	-	Spike; blocks face enrolment wizard design
 15	needs-brief	later	-	Its Mermaid dependency map is replaced by blocked-by links; rescope to the spike notes or close
 18	needs-brief	later	-	Deferred until the crates hold real code
-21	in-review	later	-	Maintainer: the tooling is now the private linux-hello-workstation repo (invariant 8); close as superseded?
+21	in-review	later	-	Maintainer: the tooling is now the private eggkeep-workstation repo (invariant 8); close as superseded?
 131	needs-brief	next	136	Umbrella: items 1, 3a and 4 are done (#159, #161, #132); item 2 waits for the unlock-state ADR (#136); item 3b is decided by ADR-0023 and follows in #196 and #197
-132	ready	next	-	Brief posted for P-13 and P-27 (enable the two placeholders for the events that exist). Left after that: the PIN-only event, the later events (unlock, signature, PIN change, reset) and LH_PEER wait on components that do not exist
-171	needs-brief	later	-	Split from #132: Caller carries the bus name and the audit record gets LH_PEER; nothing blocks it
+132	ready	next	-	Brief posted for P-13 and P-27 (enable the two placeholders for the events that exist). Left after that: the PIN-only event, the later events (unlock, signature, PIN change, reset) and EK_PEER wait on components that do not exist
+171	needs-brief	later	-	Split from #132: Caller carries the bus name and the audit record gets EK_PEER; nothing blocks it
 173	needs-brief	later	-	Split from #139: sensor gesture when policy requires it (test signature_without_a_sensor_gesture_is_refused_when_policy_requires_it)
 174	needs-brief	later	-	Split from #139: UV only after verification for this request or within a window of at most 60 s
 175	blocked	later	177	Split from #139: confined presence prompt that shows the relying-party id
@@ -43,12 +43,12 @@
 189	in-review	next	-	Split from #140: clear PIN buffers, no Debug on secrets, no core dumps
 190	in-review	later	-	Split from #140: C4 model and arc42 for the PIN socket
 191	needs-brief	later	-	Split from #145: watchdog, pings from the bus loop and the AppArmor rule, in one change
-192	needs-brief	later	-	Split from #145: health call, linuxhello-ctl status, SIGTERM handling and error logging in main
+192	needs-brief	later	-	Split from #145: health call, eggkeep-ctl status, SIGTERM handling and error logging in main
 193	needs-brief	later	-	Split from #145: what a client does when the Agent name changes owner
 194	blocked	later	193	Split from #145: VM checks for Agent availability at login
 195	ready	next	-	Split from #147: the Agent runs face, fingerprint and PIN, first success wins (ADR-0023)
-196	blocked	later	195	Split from #147: pam_linuxhello as a thin synchronous client with a hard deadline
-197	needs-brief	next	-	Split from #147: shipped PAM snippets keep pam_unix after pam_linuxhello
+196	blocked	later	195	Split from #147: pam_eggkeep as a thin synchronous client with a hard deadline
+197	needs-brief	next	-	Split from #147: shipped PAM snippets keep pam_unix after pam_eggkeep
 198	blocked	later	196,197	Split from #147: VM runs of the PAM module in login, unlock, sudo and console
 199	in-review	later	-	Split from #147: C4 model and arc42 for the PAM module and orchestrator
 201	in-review	next	-	Split from #144: use open_named and drop a leaving peer on NameOwnerChanged, with the AppArmor receive rule
@@ -65,6 +65,6 @@
 214	needs-brief	next	-	ADR: GetStatus interface (split from #155); the maintainer decides
 215	blocked	later	155,180	tpm-locked condition (split from #155)
 216	ready	later	-	doctor probes of the outside world (split from #155); brief posted, TPM cleared split to #249
-148	in-review	later	-	Stale documents after ADR-0005, ADR-0014 and ADR-0023: linux-hello PR and architecture PR open
+148	in-review	later	-	Stale documents after ADR-0005, ADR-0014 and ADR-0023: eggkeep PR and architecture PR open
 249	needs-brief	later	-	doctor: detect a cleared TPM (split from #216); needs the root key's handle decided first
 156	needs-brief	next	-	Agent API errors and state: slice 1 (named errors) merged in #248; slices 2 and 3 need briefs

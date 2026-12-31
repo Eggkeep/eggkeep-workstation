@@ -13,7 +13,7 @@ mkdir -p "$work/bin"
 cat > "$work/backlog.sh" <<'SH'
 #!/usr/bin/env bash
 cat <<'OUT'
-Next in each lane for LinuxHello/linux-hello (rule: docs/project/backlog.md)
+Next in each lane for Eggkeep/eggkeep (rule: docs/project/backlog.md)
 
 implement  implementer: code it from the brief
   #10   next    Something with a brief
@@ -44,7 +44,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in --jq) filter=$2; shift ;; --paginate) ;; *) path=$1 ;; esac
   shift
 done
-[[ "$path" =~ ^repos/LinuxHello/linux-hello/issues/([0-9]+)/timeline$ ]] || exit 1
+[[ "$path" =~ ^repos/Eggkeep/eggkeep/issues/([0-9]+)/timeline$ ]] || exit 1
 f="$STUB_DIR/timeline.${BASH_REMATCH[1]}"
 [[ -f "$f" ]] || exit 1
 jq -r "$filter" "$f"
@@ -58,17 +58,17 @@ xref() {
   [[ "$5" == true ]] && pr="{\"merged_at\": $([[ "$4" == null ]] && echo null || echo "\"$4\"")}"
   printf '{"event":"cross-referenced","source":{"type":"issue","issue":{"number":%s,"state":"%s","repository":{"full_name":"%s"},"pull_request":%s}}}' "$1" "$3" "$2" "$pr"
 }
-lh=LinuxHello/linux-hello
+lh=Eggkeep/eggkeep
 # 41: two merged PRs (one referenced twice), an issue that mentions it, a merged PR in another repository.
 printf '[%s,%s,%s,%s,%s,{"event":"labeled"}]' \
   "$(xref 165 $lh closed 2026-12-06T16:46:30Z true)" "$(xref 163 $lh closed 2026-12-06T20:21:14Z true)" \
   "$(xref 165 $lh closed 2026-12-06T16:46:30Z true)" "$(xref 132 $lh closed null false)" \
-  "$(xref 75 LinuxHello/linux-hello-architecture closed 2026-12-04T11:34:47Z true)" > "$work/timeline.41"
+  "$(xref 75 Eggkeep/eggkeep-architecture closed 2026-12-04T11:34:47Z true)" > "$work/timeline.41"
 # 42: one open PR, one merged PR, one PR closed without merging.
 printf '[%s,%s,%s]' "$(xref 170 $lh open null true)" "$(xref 160 $lh closed 2026-12-01T10:00:00Z true)" \
   "$(xref 161 $lh closed null true)" > "$work/timeline.42"
 # 43: only issues and another repository's PR reference it (the #138 case: no PR of this repository).
-printf '[%s,%s]' "$(xref 210 $lh open null false)" "$(xref 75 LinuxHello/linux-hello-architecture closed 2026-12-04T11:34:47Z true)" > "$work/timeline.43"
+printf '[%s,%s]' "$(xref 210 $lh open null false)" "$(xref 75 Eggkeep/eggkeep-architecture closed 2026-12-04T11:34:47Z true)" > "$work/timeline.43"
 
 out=$(bash "$here/next.sh" "$work/backlog.sh")
 

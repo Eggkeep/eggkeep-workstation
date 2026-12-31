@@ -15,7 +15,7 @@ set -euo pipefail
 
 class_c() {
   case "$1" in
-    security/* | policy/* | crates/pam-linuxhello/* | crates/linuxhello-tpm-provider/*) return 0 ;;
+    security/* | policy/* | crates/pam-eggkeep/* | crates/eggkeep-tpm-provider/*) return 0 ;;
     .github/* | scripts/ci/* | deny.toml | rust-toolchain | rust-toolchain.toml) return 0 ;;
     Cargo.toml | */Cargo.toml) return 0 ;;
     adr/* | architecture | docs/security/*) return 0 ;;

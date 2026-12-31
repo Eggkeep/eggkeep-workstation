@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The checks are strings run by eval, which shellcheck does not read; $apt comes from vm-debs-common.sh.
 # shellcheck disable=SC2016,SC2034,SC2154
-# linux-hello#773 in a VM: the face is ready after nothing but installing Linux Hello's packages and Howdy,
+# eggkeep#773 in a VM: the face is ready after nothing but installing Eggkeep's packages and Howdy,
 # in either order. Howdy is a stand-in package here, made in the VM, that puts files where Howdy 3.0.2 puts
 # them and adds itself to the sign-in files as Howdy does; it recognises everybody. The real Howdy is
 # checked by vm-test-face.sh. The infrared camera is the kernel's v4l2loopback with a grey picture, beside
@@ -11,7 +11,7 @@
 #   scripts/vm.sh up && scripts/vm-test-debs-face.sh
 #
 # $LH_TREE and $LH_DEBS are as in vm-test-debs-kubuntu.sh. $LH_DEBS_OLD, a directory with packages from
-# before linux-hello#773, adds the check of an upgrade. It changes only the VM and takes everything it
+# before eggkeep#773, adds the check of an upgrade. It changes only the VM and takes everything it
 # installed out again, but for the camera's kernel module and GStreamer.
 set -euo pipefail
 source "$(dirname "$0")/../common.sh"
@@ -26,8 +26,8 @@ fail=0
 check() { local said; if said=$(eval "$2" 2>&1); then echo "PASS $1"; else echo "FAIL $1"; tail -n 4 <<<"$said" | sed 's/^/     /'; fail=$((fail + 1)); fi; }
 
 if [[ -n "${LH_DEBS:-}" ]]; then r 'rm -rf ~/debs && mkdir ~/debs'; tar -C "$LH_DEBS" -c . | r 'tar -C ~/debs -x'; else debs_into_vm; fi
-r 'rm -f ~/debs/linuxhello-greeter_*.deb'
-purge="$apt purge -y 'linuxhello*' libpam-linuxhello howdy >/dev/null 2>&1"
+r 'rm -f ~/debs/eggkeep-greeter_*.deb'
+purge="$apt purge -y 'eggkeep*' libpam-eggkeep howdy >/dev/null 2>&1"
 r "$purge" || true # of a run that was stopped
 r '! test -e /lib/security/howdy/compare.py' || die "the VM holds a Howdy that no package owns: remove /lib/security/howdy and /etc/howdy there first"
 
@@ -56,56 +56,56 @@ chmod 755 DEBIAN/p*; dpkg-deb --root-owner-group -b . ~/howdy.deb >/dev/null
 cat > /tmp/ask.py' <<'PY'
 # One request to the face helper's socket; prints the number it answers.
 import socket, sys
-s = socket.socket(socket.AF_UNIX); s.connect("/run/linuxhello-face/" + sys.argv[1]); s.sendall(sys.argv[2].encode() + b"\n"); s.settimeout(30)
+s = socket.socket(socket.AF_UNIX); s.connect("/run/eggkeep-face/" + sys.argv[1]); s.sendall(sys.argv[2].encode() + b"\n"); s.settimeout(30)
 d = s.recv(1); print(d[0] if d else "none")
 PY
 r 'cp /etc/pam.d/common-auth ~/common-auth.before'
 
-linuxhello="$apt install -y ~/debs/*.deb"
+eggkeep="$apt install -y ~/debs/*.deb"
 howdy="$apt install -y ~/howdy.deb"
-has='busctl --system call io.github.LinuxHello.Agent1 /io/github/LinuxHello/Agent1 io.github.LinuxHello.Agent1 HasFace'
-ready='systemctl is-active -q linuxhello-face.socket linuxhello-face-enrol.socket && grep -qx "device_path = /dev/.*" /etc/howdy/config.ini && ! grep -q pam_howdy /etc/pam.d/common-auth'
-off='! systemctl is-active -q linuxhello-face.socket && ! systemctl is-enabled -q linuxhello-face.socket'
+has='busctl --system call io.github.Eggkeep.Agent1 /io/github/Eggkeep/Agent1 io.github.Eggkeep.Agent1 HasFace'
+ready='systemctl is-active -q eggkeep-face.socket eggkeep-face-enrol.socket && grep -qx "device_path = /dev/.*" /etc/howdy/config.ini && ! grep -q pam_howdy /etc/pam.d/common-auth'
+off='! systemctl is-active -q eggkeep-face.socket && ! systemctl is-enabled -q eggkeep-face.socket'
 
-log "Linux Hello first, then Howdy"
-check "linux_hello_installs_without_howdy" 'r "$linuxhello"'
-check "without_howdy_the_face_is_off_and_status_says_why" 'r "$off && linuxhello-face status | grep -q \"not installed\""'
+log "Eggkeep first, then Howdy"
+check "eggkeep_installs_without_howdy" 'r "$eggkeep"'
+check "without_howdy_the_face_is_off_and_status_says_why" 'r "$off && eggkeep-face status | grep -q \"not installed\""'
 check "without_howdy_the_agent_says_unavailable" 'r "$has 2>&1 | grep -qi unavailable"'
 check "howdy_installs" 'r "$howdy"'
 check "the_face_is_ready_after_howdy_came" 'r "$ready"'
-r 'linuxhello-face status' | sed 's/^/INFO /' || true
+r 'eggkeep-face status' | sed 's/^/INFO /' || true
 check "the_infrared_camera_was_chosen" 'r "test \$(readlink -f \$(sed -n \"s/^device_path = //p\" /etc/howdy/config.ini)) = /dev/video9"'
 check "the_agent_says_that_no_face_is_recorded" 'r "$has | grep -qx \"b false\""'
 check "a_face_is_recorded" 'r "test \$(sudo python3 /tmp/ask.py enrol.sock \"add lh ir\") = 0 && $has | grep -qx \"b true\""'
 check "a_face_is_recognised" 'r "test \$(sudo python3 /tmp/ask.py face.sock \"check lh ir\") = 0"'
 check "the_colour_camera_is_refused" 'r "sudo sed -i s,^device_path.*,device_path\ =\ /dev/video8, /etc/howdy/config.ini; test \$(sudo python3 /tmp/ask.py face.sock \"check lh ir\") = 22"'
 
-check "howdys_data_were_fetched" 'r "test -s /etc/howdy/dlib-data/shape_predictor_5_face_landmarks.dat && sudo linuxhello-face status | grep -q \"data .*there\""'
+check "howdys_data_were_fetched" 'r "test -s /etc/howdy/dlib-data/shape_predictor_5_face_landmarks.dat && sudo eggkeep-face status | grep -q \"data .*there\""'
 
 log "off, on, and Howdy once more"
-r 'sudo linuxhello-face disable >/dev/null'
+r 'sudo eggkeep-face disable >/dev/null'
 check "disable_switches_it_off" 'r "$off"'
 r "$apt install -y --reinstall ~/debs/*.deb >/dev/null 2>&1; $apt install -y --reinstall ~/howdy.deb >/dev/null 2>&1"
 check "a_later_installation_leaves_it_off" 'r "$off"'
-check "enable_switches_it_on" 'r "sudo linuxhello-face enable && $ready"'
+check "enable_switches_it_on" 'r "sudo eggkeep-face enable && $ready"'
 r "$apt purge -y howdy >/dev/null 2>&1; $howdy >/dev/null 2>&1"
 check "ready_again_after_howdy_was_installed_anew" 'r "$ready"'
 
 log "removal, and Howdy first"
-check "linux_hello_is_removed" 'r "$apt remove -y linuxhello"'
+check "eggkeep_is_removed" 'r "$apt remove -y eggkeep"'
 check "howdy_is_back_in_the_sign_in_files" 'r "grep -q pam_howdy /etc/pam.d/common-auth"'
-check "with_howdy_there_the_face_is_ready_after_one_installation" 'r "$linuxhello && $ready"'
+check "with_howdy_there_the_face_is_ready_after_one_installation" 'r "$eggkeep && $ready"'
 if [[ -n "${LH_DEBS_OLD:-}" ]]; then
-  r "$purge; rm -rf ~/debs-old && mkdir ~/debs-old"; tar -C "$LH_DEBS_OLD" -c . | r 'tar -C ~/debs-old -x; rm -f ~/debs-old/linuxhello-greeter_*.deb'
+  r "$purge; rm -rf ~/debs-old && mkdir ~/debs-old"; tar -C "$LH_DEBS_OLD" -c . | r 'tar -C ~/debs-old -x; rm -f ~/debs-old/eggkeep-greeter_*.deb'
   r "$apt install -y ~/debs-old/*.deb ~/howdy.deb >/dev/null 2>&1"
   check "the_old_packages_leave_the_face_off" 'r "$off"'
-  check "the_upgrade_makes_it_ready" 'r "$linuxhello && $ready"'
+  check "the_upgrade_makes_it_ready" 'r "$eggkeep && $ready"'
 fi
-denied=$(r 'sudo journalctl -k -b --no-pager | grep "apparmor=\"DENIED\"" | grep linuxhello-face | tail -3' || true)
+denied=$(r 'sudo journalctl -k -b --no-pager | grep "apparmor=\"DENIED\"" | grep eggkeep-face | tail -3' || true)
 if [[ -z "$denied" ]]; then echo "PASS no_apparmor_denial_of_the_face_helper"; else echo "FAIL no_apparmor_denial_of_the_face_helper"; echo "$denied"; fail=$((fail + 1)); fi
 
 r "$purge" || true
-check "after_the_removal_of_both_the_sign_in_file_is_as_before" 'r "cmp /etc/pam.d/common-auth ~/common-auth.before && ! test -e /var/lib/linuxhello-face"'
+check "after_the_removal_of_both_the_sign_in_file_is_as_before" 'r "cmp /etc/pam.d/common-auth ~/common-auth.before && ! test -e /var/lib/eggkeep-face"'
 r 'sudo systemctl stop lh773-cam8 lh773-cam9; sudo modprobe -r v4l2loopback; rm -rf ~/howdy ~/howdy.deb ~/common-auth.before ~/debs ~/debs-old ~/lh-src ~/lh.bundle ~/debs.log /tmp/ask.py' || true
 echo
 if [[ $fail -eq 0 ]]; then echo "All checks passed."; else echo "$fail check(s) failed."; exit 1; fi

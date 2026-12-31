@@ -56,15 +56,15 @@ if grep -q 'linux-modules-extra-\\\$(uname -r)' "$here/vm.sh"; then
   ok the_guest_kernel_version_is_not_expanded_on_the_host
 else nok the_guest_kernel_version_is_not_expanded_on_the_host "vm.sh must escape the dollar sign"; fi
 
-# linux-hello#898: no new PIN on a software TPM, so a VM that comes up, or is up, gets the policy file that allows it.
+# eggkeep#898: no new PIN on a software TPM, so a VM that comes up, or is up, gets the policy file that allows it.
 if [[ "$(grep -c 'allow_software_tpm;' "$here/vm.sh")" -eq 2 ]] && grep -q 'require_hardware_tpm = false' "$here/vm.sh"; then
   ok a_vm_that_is_up_allows_its_software_tpm
 else nok a_vm_that_is_up_allows_its_software_tpm "vm.sh up must write the policy file"; fi
 
-# linux-hello, P-104: a first PIN asks for the account password, and the tests set theirs over SSH. The rule that lets
+# eggkeep, P-104: a first PIN asks for the account password, and the tests set theirs over SSH. The rule that lets
 # them is for this one action only.
 rule="$(sed -n '/^polkit.addRule/,/^});/p' "$here/vm.sh")"
-if [[ "$(grep -c 'action.id' <<<"$rule")" -eq 1 ]] && grep -q '== "io.github.LinuxHello.set-first-pin"' <<<"$rule"; then
+if [[ "$(grep -c 'action.id' <<<"$rule")" -eq 1 ]] && grep -q '== "io.github.Eggkeep.set-first-pin"' <<<"$rule"; then
   ok the_rule_for_a_first_pin_allows_nothing_else
 else nok the_rule_for_a_first_pin_allows_nothing_else "vm.sh must name set-first-pin and nothing more"; fi
 

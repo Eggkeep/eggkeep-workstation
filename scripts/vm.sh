@@ -6,7 +6,7 @@
 #   scripts/vm.sh image    download and verify the Ubuntu 24.04 cloud image (once; ~600 MB)
 #   scripts/vm.sh up       create a fresh disk on top of it and boot the VM; waits for ssh
 #   scripts/vm.sh ssh [cmd ...]   log in (or run one command) as user lh
-#   scripts/vm.sh sync     copy the linux-hello clone ($CLONE_DIR) into ~/linux-hello in the VM
+#   scripts/vm.sh sync     copy the eggkeep clone ($CLONE_DIR) into ~/eggkeep in the VM
 #   scripts/vm.sh reset    shut down and throw the disk and the TPM state away
 #   scripts/vm.sh down     shut down, keeping the disk and the TPM state
 #   scripts/vm.sh status
@@ -88,27 +88,27 @@ cmd_image() {
   log "image ready: $base_img"
 }
 
-# The VM's TPM is a program (swtpm), and Linux Hello sets no new PIN on one unless an administrator allows it
-# (linux-hello#898). So every test VM gets the policy file that does. vm-test-debs.sh takes it away for a while.
+# The VM's TPM is a program (swtpm), and Eggkeep sets no new PIN on one unless an administrator allows it
+# (eggkeep#898). So every test VM gets the policy file that does. vm-test-debs.sh takes it away for a while.
 allow_software_tpm() {
-  ssh "${ssh_opts[@]}" lh@127.0.0.1 'sudo install -d -m 755 /etc/linuxhello /etc/linuxhello/policy.d &&
-    printf "[methods]\nrequire_hardware_tpm = false\n" | sudo tee /etc/linuxhello/policy.d/10-test-vm.toml >/dev/null &&
-    sudo chmod 644 /etc/linuxhello/policy.d/10-test-vm.toml' \
+  ssh "${ssh_opts[@]}" lh@127.0.0.1 'sudo install -d -m 755 /etc/eggkeep /etc/eggkeep/policy.d &&
+    printf "[methods]\nrequire_hardware_tpm = false\n" | sudo tee /etc/eggkeep/policy.d/10-test-vm.toml >/dev/null &&
+    sudo chmod 644 /etc/eggkeep/policy.d/10-test-vm.toml' \
     || die "the policy file that allows the VM's software TPM could not be written"
   allow_first_pin
 }
 
-# A first PIN asks for the account password in a window (linux-hello, P-104), and the tests set theirs over SSH,
+# A first PIN asks for the account password in a window (eggkeep, P-104), and the tests set theirs over SSH,
 # where no window can open. A computer that people use must not have this rule. vm-test-debs-desktop.sh takes it away
 # and types the password.
-first_pin_rule=/etc/polkit-1/rules.d/00-linuxhello-TEST-ONLY.rules
+first_pin_rule=/etc/polkit-1/rules.d/00-eggkeep-TEST-ONLY.rules
 allow_first_pin() {
   ssh "${ssh_opts[@]}" lh@127.0.0.1 "[ -d /etc/polkit-1/rules.d ] || sudo mkdir -p /etc/polkit-1/rules.d
     sudo tee $first_pin_rule >/dev/null && sudo chmod 644 $first_pin_rule" <<'RULE' \
     || die "the rule that lets the tests set a first PIN could not be written"
-// Test machines only, written by scripts/vm.sh of linux-hello-workstation.
+// Test machines only, written by scripts/vm.sh of eggkeep-workstation.
 polkit.addRule(function(action, subject) {
-    if (action.id == "io.github.LinuxHello.set-first-pin") return polkit.Result.YES;
+    if (action.id == "io.github.Eggkeep.set-first-pin") return polkit.Result.YES;
 });
 RULE
 }
@@ -202,8 +202,8 @@ cmd_sync() {
   running || die "not running: scripts/vm.sh up"
   need rsync "sudo apt install rsync"
   [[ -d "$CLONE_DIR" ]] || die "$CLONE_DIR is not a directory"
-  rsync -a --delete --exclude target --exclude .git -e "ssh ${ssh_opts[*]}" "$CLONE_DIR/" lh@127.0.0.1:linux-hello/
-  log "copied $CLONE_DIR to ~/linux-hello in the VM (no .git, no target)"
+  rsync -a --delete --exclude target --exclude .git -e "ssh ${ssh_opts[*]}" "$CLONE_DIR/" lh@127.0.0.1:eggkeep/
+  log "copied $CLONE_DIR to ~/eggkeep in the VM (no .git, no target)"
 }
 
 # Shuts the guest down cleanly before QEMU goes: killing QEMU is a power cut, and files the guest

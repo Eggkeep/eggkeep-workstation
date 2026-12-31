@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs inside the test VM as root (started by scripts/vm-test-uvup.sh). Spike linux-hello#120.
+# Runs inside the test VM as root (started by scripts/vm-test-uvup.sh). Spike eggkeep#120.
 # PASS/FAIL per check; INFO lines are measurements and browser behaviour; a check named *_is_still_possible
 # documents something the design does not stop. Exits non-zero if a check failed.
 #   LH_UVUP_QUICK=1      skip the 62 s wait for the 60 s cap and the browser matrix
@@ -37,7 +37,7 @@ if [[ -z "$LH_UVUP_QUICK" ]]; then
   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers /home/lh/pw/bin/playwright install chromium firefox >/dev/null 2>&1; chmod -R a+rX /opt/pw-browsers
 fi
 modprobe uhid 2>/dev/null
-install -D -m755 $H/lh-prompt-stub /usr/local/libexec/linuxhello/lh-prompt-stub
+install -D -m755 $H/lh-prompt-stub /usr/local/libexec/eggkeep/lh-prompt-stub
 cp $H/lh-prompt-stub.apparmor /etc/apparmor.d/lh-prompt-stub && apparmor_parser -r /etc/apparmor.d/lh-prompt-stub
 gcc -shared -fPIC -o /home/lh/evil.so $H/evil.c
 pgrep -x Xvfb >/dev/null || aslh bash -c 'nohup Xvfb :99 -screen 0 1280x800x24 >/tmp/xvfb.log 2>&1 &'
@@ -240,7 +240,7 @@ check "a_sensor_match_written_by_root_gives_the_signature" 'echo "$G" | field "d
 echo "-- C3 an impostor prompt (same user, unconfined) answers on the prompt socket"
 ctl mode click; person none; mark
 ( aslh python3 $H/impostor.py 12 > /tmp/impostor.out 2>&1 & )
-( for i in 1 2 3; do aslh env LH_PROMPT_SOCK=/run/lhctap2/prompt.sock timeout 3 /usr/local/libexec/linuxhello/lh-prompt-stub; done >/dev/null 2>&1 & )
+( for i in 1 2 3; do aslh env LH_PROMPT_SOCK=/run/lhctap2/prompt.sock timeout 3 /usr/local/libexec/eggkeep/lh-prompt-stub; done >/dev/null 2>&1 & )
 sleep 0.5; G=$(raw get --allow=$CID)
 sleep 8
 check "an_impostor_prompt_connection_is_refused_and_gets_no_signature" 'echo "$G" | field "d[\"ok\"]" | grep -q False && [ "$(signatures)" = 0 ] && [ "$(evq "e[\"ev\"]==\"prompt_connection\" and not e[\"accepted\"]")" -ge 1 ]'
@@ -287,16 +287,16 @@ apparmor_parser -r /etc/apparmor.d/lh-prompt-stub
 sysctl -qw kernel.yama.ptrace_scope=$YAMA
 # The same user starts a copy and traces it from exec: tracing a process you started is allowed even under the profile.
 rm -f /tmp/st.out
-aslh bash -c 'LH_PROMPT_SOCK=/nonexistent strace -f -o /tmp/st.out /usr/local/libexec/linuxhello/lh-prompt-stub' >/tmp/st.err 2>&1
+aslh bash -c 'LH_PROMPT_SOCK=/nonexistent strace -f -o /tmp/st.out /usr/local/libexec/eggkeep/lh-prompt-stub' >/tmp/st.err 2>&1
 check "a_copy_of_the_prompt_that_the_user_starts_and_traces_from_exec_runs_is_still_possible" '[ "$(wc -l < /tmp/st.out)" -gt 100 ]'
 info "that copy is not the Agent's child: it has no way to answer the Agent's request (C3: refused by pid)"
 
 echo "-- C5 preload"
 rm -f /tmp/lh-preload-ran
-aslh env LD_PRELOAD=/home/lh/evil.so LH_PROMPT_SOCK=/nonexistent /usr/local/libexec/linuxhello/lh-prompt-stub >/dev/null 2>&1
+aslh env LD_PRELOAD=/home/lh/evil.so LH_PROMPT_SOCK=/nonexistent /usr/local/libexec/eggkeep/lh-prompt-stub >/dev/null 2>&1
 check "ld_preload_is_ignored_when_the_confined_prompt_is_started" '[ ! -e /tmp/lh-preload-ran ]'
 apparmor_parser -R /etc/apparmor.d/lh-prompt-stub
-aslh env LD_PRELOAD=/home/lh/evil.so LH_PROMPT_SOCK=/nonexistent /usr/local/libexec/linuxhello/lh-prompt-stub >/dev/null 2>&1
+aslh env LD_PRELOAD=/home/lh/evil.so LH_PROMPT_SOCK=/nonexistent /usr/local/libexec/eggkeep/lh-prompt-stub >/dev/null 2>&1
 check "control_without_the_profile_the_same_preload_runs_its_code" '[ -e /tmp/lh-preload-ran ]'
 rm -f /tmp/lh-preload-ran; apparmor_parser -r /etc/apparmor.d/lh-prompt-stub
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The sums and refusals of scripts/unlock-time.py, without a desktop, a reader or Linux Hello.
+# The sums and refusals of scripts/unlock-time.py, without a desktop, a reader or Eggkeep.
 # scripts/vm-test-debs-lock.sh runs the whole of it in the desktop VM.
 set -euo pipefail
 cd "$(dirname "$0")"

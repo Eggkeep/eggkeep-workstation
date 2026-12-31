@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Model lifecycle for the local scripts; sourced, not run. Tested by local/test-lh-model.sh.
-# Workstation-only: lives in linux-hello-workstation, never in the public repo.
+# Workstation-only: lives in eggkeep-workstation, never in the public repo.
 #
 # One GPU holds one big model at a time. A script that needs a model makes it the only one loaded
 # (lh_model_acquire) and unloads it when it is done (lh_model_release), so the next script, or an

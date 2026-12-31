@@ -62,7 +62,7 @@ mkdir -p "$(dirname "$conf")"
 if [[ -f "$conf" ]] && grep -q '^[[:space:]]*LH_VM_ROOT[[:space:]]*=' "$conf"; then
   sed -i "s#^[[:space:]]*LH_VM_ROOT[[:space:]]*=.*#LH_VM_ROOT=$to#" "$conf"
 else
-  printf '# Where the Linux Hello test VMs live (scripts/vm-config.sh).\nLH_VM_ROOT=%s\n' "$to" >> "$conf"
+  printf '# Where the Eggkeep test VMs live (scripts/vm-config.sh).\nLH_VM_ROOT=%s\n' "$to" >> "$conf"
 fi
 log "$conf: LH_VM_ROOT=$to"
 if [[ "$from" == "$to" ]]; then log "the VMs are already in $to"; else log "moved ${#vms[@]} VM(s): ${vms[*]:-none}"; fi

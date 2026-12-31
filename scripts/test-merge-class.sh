@@ -12,15 +12,15 @@ expect() { # name, wanted class, paths...
   if [[ "$got" == "$want" ]]; then echo "ok   $name"; pass=$((pass + 1)); else echo "FAIL $name (got $got, wanted $want)"; fail=$((fail + 1)); fi
 }
 
-expect lockfiles_only_are_routine A Cargo.lock plasma/Cargo.lock crates/linuxhello-agent/fuzz/Cargo.lock
+expect lockfiles_only_are_routine A Cargo.lock plasma/Cargo.lock crates/eggkeep-agent/fuzz/Cargo.lock
 expect docs_and_readme_are_routine A docs/project/backlog.md README.md
-expect a_rust_source_is_code_to_a_brief B crates/linuxhello-agent/src/lib.rs
-expect a_lockfile_with_code_is_code_to_a_brief B Cargo.lock crates/linuxhello-cli/src/main.rs
-expect a_dependency_declaration_needs_review C crates/linuxhello-cli/Cargo.toml Cargo.lock
+expect a_rust_source_is_code_to_a_brief B crates/eggkeep-agent/src/lib.rs
+expect a_lockfile_with_code_is_code_to_a_brief B Cargo.lock crates/eggkeep-cli/src/main.rs
+expect a_dependency_declaration_needs_review C crates/eggkeep-cli/Cargo.toml Cargo.lock
 expect the_workspace_manifest_needs_review C Cargo.toml
-expect security_files_need_review C security/udev/71-linuxhello-session-key.rules
-expect the_pam_module_needs_review C crates/pam-linuxhello/src/lib.rs
-expect the_tpm_provider_needs_review C crates/linuxhello-tpm-provider/src/seal.rs
+expect security_files_need_review C security/udev/71-eggkeep-session-key.rules
+expect the_pam_module_needs_review C crates/pam-eggkeep/src/lib.rs
+expect the_tpm_provider_needs_review C crates/eggkeep-tpm-provider/src/seal.rs
 expect policy_needs_review C policy/default.toml
 expect a_workflow_needs_review C .github/workflows/ci.yml
 expect a_ci_script_needs_review C scripts/ci/repo-hygiene.sh

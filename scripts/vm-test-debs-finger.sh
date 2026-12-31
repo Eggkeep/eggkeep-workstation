@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The checks are strings run by eval, which shellcheck does not read.
 # shellcheck disable=SC2016,SC2034
-# linux-hello#750 in the desktop VM: a finger answers sudo in a terminal that Plasma's menu started, and does
+# eggkeep#750 in the desktop VM: a finger answers sudo in a terminal that Plasma's menu started, and does
 # not while the person is also signed in over SSH or while the screen is locked. The finger is a virtual
 # one: fprintd is the real service with libfprint's virtual device. Prints PASS or FAIL per check.
 #
@@ -28,7 +28,7 @@ check() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"
 wait_for() { r "for _ in \$(seq $1); do $2 && exit 0; sleep 0.5; done; exit 1"; }
 screen_lock='DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver Lock'
 
-if [[ -n "${LH_DEBS:-}" ]]; then r 'rm -rf ~/debs && mkdir ~/debs'; tar -C "$LH_DEBS" -c . | r 'tar -C ~/debs -x'; else debs_into_vm; r 'rm -f ~/debs/linuxhello-greeter_*.deb'; fi
+if [[ -n "${LH_DEBS:-}" ]]; then r 'rm -rf ~/debs && mkdir ~/debs'; tar -C "$LH_DEBS" -c . | r 'tar -C ~/debs -x'; else debs_into_vm; r 'rm -f ~/debs/eggkeep-greeter_*.deb'; fi
 log "a computer like Kubuntu, with a virtual fingerprint reader"
 sddm_instead_of_greetd
 check "apt_installs_everything" 'r "$apt install -y ~/debs/*.deb fprintd"'
@@ -51,8 +51,8 @@ else:
 s.sendall(("SCAN %s\n" % sys.argv[1]).encode()); time.sleep(0.3); s.close()
 PY
 restart 1-login
-check "a_person_sets_a_pin" 'r "printf \"246810\n246810\n\" | linuxhello-ctl pin set"'
-r 'pkill -x linuxhello-setu' || true
+check "a_person_sets_a_pin" 'r "printf \"246810\n246810\n\" | eggkeep-ctl pin set"'
+r 'pkill -x eggkeep-setup' || true
 r '(sudo timeout 40 fprintd-enroll lh > /tmp/enroll.out 2>&1 &) ; sleep 2; for _ in 1 2 3 4 5 6 7; do sudo python3 /usr/local/share/lh750-scan.py index || true; sleep 0.7; done; sleep 1; cat /tmp/enroll.out' || true
 check "a_finger_is_enrolled" 'r "sudo fprintd-list lh | grep -qi finger"'
 
@@ -70,12 +70,12 @@ over() { # ends a terminal that still asks, and lets sudo work without a passwor
   r 'printf "1357911\n" | sudo -S rm -f /etc/sudoers.d/zz-lh750 >/dev/null 2>&1; XDG_RUNTIME_DIR=/run/user/1000 systemctl --user stop lh750.service lh750.timer 2>/dev/null; sudo systemctl stop lh750-scan.timer lh750-scan.service 2>/dev/null; true'
 }
 # How often the Agent refused the sensors for that reason since the VM started.
-refused() { r "sudo journalctl -b -q --no-pager -o cat LH_EVENT=sensors_refused LH_REASON=$1 | wc -l"; }
+refused() { r "sudo journalctl -b -q --no-pager -o cat EK_EVENT=sensors_refused EK_REASON=$1 | wc -l"; }
 
 log "nobody is signed in over SSH"
 sudo_by_finger 2-finger; answer=$(r 'cat /tmp/lh750' || true); over
 check "a_finger_answers_sudo_in_a_plasma_terminal" '[ "$answer" = 0 ]'
-check "and_no_sensor_was_refused" '[ "$(r "sudo journalctl -b -q --no-pager -o cat LH_EVENT=sensors_refused | wc -l")" = 0 ]'
+check "and_no_sensor_was_refused" '[ "$(r "sudo journalctl -b -q --no-pager -o cat EK_EVENT=sensors_refused | wc -l")" = 0 ]'
 
 log "the same while an SSH session is open"
 r 'sleep 60' & ssh_session=$!

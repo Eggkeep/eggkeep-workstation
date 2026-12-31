@@ -1,7 +1,7 @@
 # Starts lh-implementer.service periodically (ADR-0007):
 #   ~/.config/systemd/user/lh-implementer.timer
 [Unit]
-Description=Linux Hello implementer: look for the next status:ready issue
+Description=Eggkeep implementer: look for the next status:ready issue
 
 [Timer]
 OnBootSec=10min

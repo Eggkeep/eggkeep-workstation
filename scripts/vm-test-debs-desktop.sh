@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The checks are strings run by eval, which shellcheck does not read.
 # shellcheck disable=SC2016,SC2034
-# The packages in the desktop VM (linux-hello#743, #745): the login screen, the setup wizard and the page in
+# The packages in the desktop VM (eggkeep#743, #745): the login screen, the setup wizard and the page in
 # System Settings. A person without a PIN signs in at the packaged login screen with the account password;
 # the wizard opens and sets a PIN. They sign in again with the PIN, the passkey window makes a passkey, and
 # System Settings opens the page. After removal greetd's settings are as they were. Prints PASS or FAIL
@@ -12,7 +12,7 @@
 #
 # Run it directly: `make` points at the VM without a desktop. The packages are built with `make debs` of
 # $LH_TREE (default: $CLONE_DIR), see vm-debs-common.sh. It changes only the VM. greetd must show its own
-# login program there, and Linux Hello from scripts/prototype/install.sh must not be installed. The
+# login program there, and Eggkeep from scripts/prototype/install.sh must not be installed. The
 # settings page is checked on Ubuntu 26.04 only: Ubuntu 24.04 has Plasma 5.
 set -euo pipefail
 source "$(dirname "$0")/../common.sh"
@@ -32,56 +32,56 @@ fail=0
 check() { if eval "$2" >/dev/null 2>&1; then echo "PASS $1"; else echo "FAIL $1"; fail=$((fail + 1)); fi; }
 wait_for() { r "for _ in \$(seq $1); do $2 && exit 0; sleep 0.5; done; exit 1"; }
 debs_into_vm
-r 'rm -f ~/debs/linuxhello-desktop_*.deb' # it turns Linux Hello on; vm-test-debs-kubuntu.sh checks it
+r 'rm -f ~/debs/eggkeep-desktop_*.deb' # it turns Eggkeep on; vm-test-debs-kubuntu.sh checks it
 release=$(r '. /etc/os-release && echo "$VERSION_ID"')
 
 log "apt install"
 r 'sudo systemctl stop greetd 2>/dev/null; sudo loginctl terminate-user lh 2>/dev/null; sleep 2; mkdir -p ~/kept && cp /etc/greetd/config.toml ~/kept/' || true
-traces() { r 'sudo find /etc /usr /var/lib /run -xdev -iname "*linuxhello*" -not -path "/var/lib/apt/*" -not -path "/run/user/*" 2>/dev/null | sort' || true; }
+traces() { r 'sudo find /etc /usr /var/lib /run -xdev -iname "*eggkeep*" -not -path "/var/lib/apt/*" -not -path "/run/user/*" 2>/dev/null | sort' || true; }
 traces_before=$(traces) # what older checks left in the VM
 # A password for the person, who has none in the VM; the old state comes back at the end.
 hash_before=$(r 'sudo getent shadow lh | cut -d: -f2')
-r 'echo "lh:1357911" | sudo chpasswd; rm -rf ~/.local/state/linuxhello'
+r 'echo "lh:1357911" | sudo chpasswd; rm -rf ~/.local/state/eggkeep'
 greetd_before=$(r 'cat /etc/greetd/config.toml | sha256sum'); pam_before=$(r 'cat /etc/pam.d/* | sha256sum')
 check "apt_installs_every_package" 'r "sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y ~/debs/*.deb"'
-check "installing_leaves_the_login_screen_alone" '[ "$(r "cat /etc/greetd/config.toml | sha256sum")" = "$greetd_before" ] && grep -q ^disabled <<<"$(r linuxhello-greetd\ status)"'
+check "installing_leaves_the_login_screen_alone" '[ "$(r "cat /etc/greetd/config.toml | sha256sum")" = "$greetd_before" ] && grep -q ^disabled <<<"$(r eggkeep-greetd\ status)"'
 # The Agent takes the TPM's limit over when it starts, so it starts again once the limit is raised.
-r 'sudo tpm2_dictionarylockout --clear-lockout; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10; sudo systemctl restart linuxhello-agent' 2>/dev/null || true
+r 'sudo tpm2_dictionarylockout --clear-lockout; sudo tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10; sudo systemctl restart eggkeep-agent' 2>/dev/null || true
 log "the login screen"
-check "it_is_turned_on" 'r "sudo linuxhello-pam enable login && sudo linuxhello-greetd enable"'
+check "it_is_turned_on" 'r "sudo eggkeep-pam enable login && sudo eggkeep-greetd enable"'
 since=$(r 'date "+%F %T"')
 r 'sudo systemctl stop getty@tty1 2>/dev/null; sudo systemctl reset-failed greetd 2>/dev/null; sudo rm -f /run/greetd.run; sudo systemctl start greetd'
-check "greetd_runs_it_as_its_own_user" 'wait_for 40 "pgrep -u _greetd -x linuxhello-gree"'
-# A person without a PIN signs in with the account password, and the setup wizard opens (linux-hello#745).
+check "greetd_runs_it_as_its_own_user" 'wait_for 40 "pgrep -u _greetd -x eggkeep-greeter"'
+# A person without a PIN signs in with the account password, and the setup wizard opens (eggkeep#745).
 keys shift; sleep 6; bash "$vm" screenshot "$out/1-no-pin.png" >/dev/null
 keys 1 3 5 7 9 1 1 ret
 check "without_a_pin_the_password_signs_in" 'wait_for 80 "pgrep -u lh -x plasmashell"'
-check "the_setup_wizard_opens_at_the_first_login" 'wait_for 60 "pgrep -u lh -x linuxhello-setu"'
+check "the_setup_wizard_opens_at_the_first_login" 'wait_for 60 "pgrep -u lh -x eggkeep-setup"'
 sleep 12; bash "$vm" screenshot "$out/2-wizard.png" >/dev/null
-# The first PIN needs the account password, in the window of polkit (linux-hello, P-104).
-r 'sudo rm -f /etc/polkit-1/rules.d/00-linuxhello-TEST-ONLY.rules'; sleep 1
+# The first PIN needs the account password, in the window of polkit (eggkeep, P-104).
+r 'sudo rm -f /etc/polkit-1/rules.d/00-eggkeep-TEST-ONLY.rules'; sleep 1
 keys ret; sleep 1; keys 2 4 6 8 1 0 ret 2 4 6 8 1 0 ret; sleep 5; bash "$vm" screenshot "$out/3-wizard-password.png" >/dev/null
-if r 'grep -q set-first-pin /usr/share/polkit-1/actions/io.github.LinuxHello.policy'; then
-  check "no_pin_is_set_before_the_password" '! r "sudo test -e /var/lib/linuxhello/users/1000/pin-root.toml"'
+if r 'grep -q set-first-pin /usr/share/polkit-1/actions/io.github.Eggkeep.policy'; then
+  check "no_pin_is_set_before_the_password" '! r "sudo test -e /var/lib/eggkeep/users/1000/pin-root.toml"'
   keys 1 3 5 7 9 1 1 ret; sleep 6
 fi
 bash "$vm" screenshot "$out/3-wizard-pin.png" >/dev/null
-check "the_wizard_sets_the_pin" 'r "sudo test -d /var/lib/linuxhello/users/1000"'
-# The person tries the PIN out in Linux Hello's own window (linux-hello#879), goes on, and closes the last page.
+check "the_wizard_sets_the_pin" 'r "sudo test -d /var/lib/eggkeep/users/1000"'
+# The person tries the PIN out in Eggkeep's own window (eggkeep#879), goes on, and closes the last page.
 keys ret
-check "the_wizard_asks_for_the_pin_in_the_window" 'wait_for 20 "systemctl is-active --quiet linuxhello-prompt@1000"'
+check "the_wizard_asks_for_the_pin_in_the_window" 'wait_for 20 "systemctl is-active --quiet eggkeep-prompt@1000"'
 sleep 3; bash "$vm" screenshot "$out/3-wizard-window.png" >/dev/null
 keys 2 4 6 8 1 0 ret; sleep 5; keys ret; sleep 1; bash "$vm" screenshot "$out/4-wizard-done.png" >/dev/null; keys ret
-check "the_wizard_ends_and_remembers_it" 'wait_for 20 "! pgrep -u lh -x linuxhello-setu >/dev/null" && r "test -f ~/.local/state/linuxhello/setup-offered"'
+check "the_wizard_ends_and_remembers_it" 'wait_for 20 "! pgrep -u lh -x eggkeep-setup >/dev/null" && r "test -f ~/.local/state/eggkeep/setup-offered"'
 r 'sudo loginctl terminate-user lh' 2>/dev/null || true; sleep 4
-check "after_a_logout_the_login_screen_is_back" 'wait_for 40 "pgrep -u _greetd -x linuxhello-gree"'
+check "after_a_logout_the_login_screen_is_back" 'wait_for 40 "pgrep -u _greetd -x eggkeep-greeter"'
 keys shift; sleep 6; bash "$vm" screenshot "$out/5-login.png" >/dev/null
 keys 9 9 9 9 9 9 ret; sleep 4; bash "$vm" screenshot "$out/6-wrong-pin.png" >/dev/null
 check "a_wrong_pin_signs_nobody_in" '! r "pgrep -u lh -x plasmashell"'
 keys 2 4 6 8 1 0 ret
 check "the_pin_signs_in_and_plasma_starts" 'wait_for 80 "pgrep -u lh -x plasmashell"'
 sleep 12; bash "$vm" screenshot "$out/7-plasma.png" >/dev/null
-check "the_wizard_does_not_open_a_second_time" '! r "pgrep -u lh -x linuxhello-setu"'
+check "the_wizard_does_not_open_a_second_time" '! r "pgrep -u lh -x eggkeep-setup"'
 
 log "the passkey window"
 r 'python3 -c "import fido2" 2>/dev/null || sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y -q python3-fido2 >/dev/null 2>&1; cat > ~/passkey.py' <<'PY'
@@ -98,14 +98,14 @@ made = key.make_credential(os.urandom(32), {"id": "example.org", "name": "exampl
                            [{"type": "public-key", "alg": -7}], options={"uv": True})
 print("made, verified" if made.auth_data.is_user_verified() else "made")
 PY
-# The window has the colours of the desktop, also after a change (linux-hello#826). Two schemes, so that one of them is new;
+# The window has the colours of the desktop, also after a change (eggkeep#826). Two schemes, so that one of them is new;
 # Breeze Dark has another shade in Plasma 5.
 desktop='export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland;'
 r "$desktop plasma-apply-colorscheme BreezeLight; sleep 2; plasma-apply-colorscheme BreezeDark" >/dev/null 2>&1 || true
-check "a_change_of_the_colours_reaches_the_file_for_the_window" 'wait_for 20 "grep -qx -e window=#202326 -e window=#2a2e32 /run/user/1000/linuxhello-colours"'
-r 'sed "s/^/INFO colours /" /run/user/1000/linuxhello-colours' || true
+check "a_change_of_the_colours_reaches_the_file_for_the_window" 'wait_for 20 "grep -qx -e window=#202326 -e window=#2a2e32 /run/user/1000/eggkeep-colours"'
+r 'sed "s/^/INFO colours /" /run/user/1000/eggkeep-colours' || true
 r 'rm -f ~/passkey.out; nohup python3 ~/passkey.py > ~/passkey.out 2>&1 &'
-check "the_window_opens" 'wait_for 20 "systemctl is-active --quiet linuxhello-prompt@1000"'
+check "the_window_opens" 'wait_for 20 "systemctl is-active --quiet eggkeep-prompt@1000"'
 sleep 3; bash "$vm" screenshot "$out/8-passkey.png" >/dev/null
 keys 2 4 6 8 1 0 ret; sleep 3
 said=$(r 'cat ~/passkey.out' || true)
@@ -115,14 +115,14 @@ if [[ "$release" != 24.04 ]]; then
   log "the pages in System Settings"
   session='export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus;'
   listed=$(r "QT_QPA_PLATFORM=offscreen kcmshell6 --list 2>/dev/null" || true)
-  pages='kcm_linuxhello kcm_linuxhello_pin kcm_linuxhello_fingerprint kcm_linuxhello_face kcm_linuxhello_passkeys kcm_linuxhello_methods'
-  check "system_settings_lists_all_six_pages" '[ "$(grep -cE "^kcm_linuxhello(_pin|_fingerprint|_face|_passkeys|_methods)? " <<<"$listed")" = 6 ]'
-  r "$session systemd-run --user --quiet --collect --unit=lh743-settings -E WAYLAND_DISPLAY=wayland-0 -E QT_QPA_PLATFORM=wayland systemsettings kcm_linuxhello"; sleep 8
+  pages='kcm_eggkeep kcm_eggkeep_pin kcm_eggkeep_fingerprint kcm_eggkeep_face kcm_eggkeep_passkeys kcm_eggkeep_methods'
+  check "system_settings_lists_all_six_pages" '[ "$(grep -cE "^kcm_eggkeep(_pin|_fingerprint|_face|_passkeys|_methods)? " <<<"$listed")" = 6 ]'
+  r "$session systemd-run --user --quiet --collect --unit=lh743-settings -E WAYLAND_DISPLAY=wayland-0 -E QT_QPA_PLATFORM=wayland systemsettings kcm_eggkeep"; sleep 8
   bash "$vm" screenshot "$out/9-settings.png" >/dev/null
   said=$(r "$session systemctl --user is-active lh743-settings; journalctl --user -u lh743-settings -o cat --no-pager" || true)
   check "the_page_opens_without_an_error" 'grep -qx active <<<"$said" && ! grep -qE "Error loading QML|Could not find|is not installed|is not a type" <<<"$said"'
   r "$session systemctl --user stop lh743-settings" || true
-  # Each page opened by its name, as the search and a shortcut do (linux-hello#786).
+  # Each page opened by its name, as the search and a shortcut do (eggkeep#786).
   for page in ${pages#* }; do
     r "$session systemd-run --user --quiet --collect --unit=$page -E WAYLAND_DISPLAY=wayland-0 -E QT_QPA_PLATFORM=wayland systemsettings $page"; sleep 6
     bash "$vm" screenshot "$out/9-$page.png" >/dev/null
@@ -131,20 +131,20 @@ if [[ "$release" != 24.04 ]]; then
     r "$session systemctl --user stop $page" || true
   done
 fi
-denied=$(r "sudo journalctl --since '$since' -o cat --no-pager | grep 'apparmor=\"DENIED\"' | grep linuxhello" || true)
+denied=$(r "sudo journalctl --since '$since' -o cat --no-pager | grep 'apparmor=\"DENIED\"' | grep eggkeep" || true)
 [[ -z "$denied" ]] || sed 's/^/INFO /' <<<"$denied" | head -5
 check "no_profile_denies_anything" '[ -z "$denied" ]'
 
 log "removal"
 r 'sudo systemctl stop greetd; sudo loginctl terminate-user lh' 2>/dev/null || true; sleep 3
-check "apt_removes_all_of_it_with_the_first_package" 'r "sudo DEBIAN_FRONTEND=noninteractive apt-get remove -y linuxhello && ! dpkg -l | grep -E \"^ii +(linuxhello|libpam-linuxhello)\""'
+check "apt_removes_all_of_it_with_the_first_package" 'r "sudo DEBIAN_FRONTEND=noninteractive apt-get remove -y eggkeep && ! dpkg -l | grep -E \"^ii +(eggkeep|libpam-eggkeep)\""'
 check "greetd_has_its_own_login_program_back" '[ "$(r "cat /etc/greetd/config.toml | sha256sum")" = "$greetd_before" ]'
 check "every_sign_in_file_is_as_it_was" '[ "$(r "cat /etc/pam.d/* | sha256sum")" = "$pam_before" ]'
-r 'sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y "linuxhello*" libpam-linuxhello >/dev/null 2>&1' || true
+r 'sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y "eggkeep*" libpam-eggkeep >/dev/null 2>&1' || true
 left=$(comm -13 <(echo "$traces_before") <(traces))
 [[ -z "$left" ]] || sed 's/^/INFO left behind: /' <<<"$left"
 check "a_purge_leaves_no_file_behind" '[ -z "$left" ]'
-r "sudo usermod -p '$hash_before' lh; rm -rf ~/.local/state/linuxhello" || true
+r "sudo usermod -p '$hash_before' lh; rm -rf ~/.local/state/eggkeep" || true
 r 'rm -rf ~/debs ~/kept ~/passkey.py ~/passkey.out ~/lh-src ~/lh.bundle ~/debs.log' || true
 [[ "$fail" -eq 0 ]] && echo "ALL PASSED" || echo "$fail FAILED"
 exit "$fail"

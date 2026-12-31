@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Times passkey sign-ins on a computer where Linux Hello is installed (LinuxHello/linux-hello#210).
+"""Times passkey sign-ins on a computer where Eggkeep is installed (Eggkeep/eggkeep#210).
 
     make sign-in-time HARDWARE=yes [ROUNDS=10]      in a terminal inside the Plasma session
 
 The budget is 700 ms from a website's request to the signature, on a hardware TPM, without the time
 the person takes. The test VM can only measure a software TPM, so the person runs this on a real
 computer. It asks the virtual security key for a passkey for example.org and then signs in with it
-ROUNDS times. Each time the Linux Hello window opens: type the PIN and press Enter.
+ROUNDS times. Each time the Eggkeep window opens: type the PIN and press Enter.
 
 Two parts are timed, and their sum is compared with the budget:
   request to window   from the request until KWin, the desktop's window manager, shows the window
@@ -30,9 +30,9 @@ import time
 import warnings
 
 BUDGET_MS = 700
-KEY_NAME = "Linux Hello"  # how the virtual key names itself; a real security key is left alone
-BUS_NAME = "io.github.LinuxHello.SignInTime"
-SCRIPT_NAME = "linuxhello-sign-in-time"
+KEY_NAME = "Eggkeep"  # how the virtual key names itself; a real security key is left alone
+BUS_NAME = "io.github.Eggkeep.SignInTime"
+SCRIPT_NAME = "eggkeep-sign-in-time"
 
 # Runs as root: prints the time of every press of Enter, on any keyboard. EVIOCSMASK makes the kernel
 # drop every other key and every other kind of event before this program can read it.
@@ -106,10 +106,10 @@ def main(rounds, budget):
     Info.from_dict = classmethod(lambda cls, data: parse(cls, {2: [], **data}))
     keys = [d for d in CtapHidDevice.list_devices() if KEY_NAME in (d.product_name or "")]
     if not keys:
-        sys.exit("Linux Hello's virtual security key is not there: is Linux Hello installed and the session unlocked?")
+        sys.exit("Eggkeep's virtual security key is not there: is Eggkeep installed and the session unlocked?")
     key = Ctap2(keys[0])
     if not key.info.options.get("uv"):
-        sys.exit("Linux Hello has no PIN yet: set one in System Settings first")
+        sys.exit("Eggkeep has no PIN yet: set one in System Settings first")
 
     windows, enters = [], []
     bus = Gio.bus_get_sync(Gio.BusType.SESSION)
