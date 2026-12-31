@@ -57,8 +57,9 @@ done
 tpm2_dictionarylockout --clear-lockout >/dev/null 2>&1 || true
 tpm2_dictionarylockout --setup-parameters --max-tries=100 --recovery-time=10 --lockout-recovery-time=10 >/dev/null 2>&1 || true
 rm -rf /var/lib/eggkeep/users /var/lib/eggkeep/pinlock.toml /home/lh/.local/share/eggkeep
-# A desktop account has this directory; the VM's may not.
-install -d -o lh -g lh -m 700 /home/lh/.local /home/lh/.local/share
+# An account that never had a desktop session has no ~/.local/share (eggkeep#954). rmdir removes only
+# empty folders; when something is in them, the first check below fails and says so.
+rmdir /home/lh/.local/share /home/lh/.local 2>/dev/null || true
 systemctl daemon-reload; systemctl reload dbus; systemctl restart polkit
 systemctl start eggkeep-tpm-provider; sleep 2
 systemctl start eggkeep-agent; sleep 2
@@ -75,10 +76,12 @@ opens() { printf '%s\n' "$1" | r "keepassxc-cli ls -q $file"; }
 sum() { r "sudo sha256sum $sealed $file"; }
 
 log "setting it up"
+check "the_account_has_no_local_share_folder_yet" 'r "[ ! -e .local/share ]"'
 check "without_a_pin_the_command_says_to_set_one" 'says "no PIN yet" passkey-file 111111'
 check "a_pin_is_set" 'says "Done\." "pin set" 111111 111111'
 ctl passkey-file 111111 "$secret" "$secret" >"$work/said"; sed 's/^/INFO /' "$work/said"
 check "the_command_makes_the_file" 'grep -q "Done\." "$work/said"'
+check "the_missing_folders_above_it_are_made_for_the_person_alone" '[ "$(r stat -c %U:%a .local .local/share | paste -sd" ")" = "lh:700 lh:700" ]'
 check "the_file_and_its_directory_are_the_persons_alone" '[ "$(r stat -c %U:%a $file .local/share/eggkeep | paste -sd" ")" = "lh:600 lh:700" ]'
 check "keepassxc_opens_the_file_with_the_password" 'opens "$secret" && ! opens another'
 check "the_sealed_password_is_private_to_the_agent" '[ "$(r sudo stat -c %U:%a $sealed)" = eggkeep:600 ]'
